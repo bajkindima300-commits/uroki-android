@@ -25,6 +25,9 @@ adb shell am broadcast -n "$PACKAGE/com.bajkindima.uroki.UrokiNotificationReceiv
   --es body NotificationReceiverWorks --ei notification_id 314159
 sleep 2
 adb shell dumpsys notification --noredact > notification-dump.txt
+adb logcat -d -v threadtime > notification-logcat.txt
+grep -E "UrokiNotificationReceiver|NotificationService|FATAL EXCEPTION|SecurityException" notification-logcat.txt | tail -80 || true
+grep -n -C 3 "com.bajkindima.uroki" notification-dump.txt | tail -80 || true
 grep -q "314159" notification-dump.txt
 
 adb logcat -d -v threadtime > emulator-logcat.txt
