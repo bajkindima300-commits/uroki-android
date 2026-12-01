@@ -20,7 +20,7 @@ SDK="$(adb shell getprop ro.build.version.sdk | tr -d '\r')"
 if [ "$SDK" -ge 33 ]; then
   adb shell pm grant "$PACKAGE" android.permission.POST_NOTIFICATIONS
 fi
-adb shell am broadcast -n "$PACKAGE/com.bajkindima.uroki.UrokiNotificationReceiver" \
+adb shell run-as "$PACKAGE" am broadcast -n "$PACKAGE/com.bajkindima.uroki.UrokiNotificationReceiver" \
   -a com.bajkindima.uroki.NOTIFY --es title UrokiNotificationSmokeTest \
   --es body NotificationReceiverWorks --ei notification_id 314159
 sleep 2
