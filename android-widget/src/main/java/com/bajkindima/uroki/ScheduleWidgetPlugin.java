@@ -64,15 +64,6 @@ public class ScheduleWidgetPlugin extends Plugin {
     }
 
     @PluginMethod
-    public void setPhoto(PluginCall call) {
-        String dataUrl = call.getString("dataUrl", "");
-        getContext().getSharedPreferences("uroki_widget", Activity.MODE_PRIVATE)
-            .edit().putString("photo", dataUrl).apply();
-        UrokiWidgetProvider.updateAll(getContext());
-        call.resolve();
-    }
-
-    @PluginMethod
     public void exportJson(PluginCall call) {
         String json = call.getString("json", "{}");
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
