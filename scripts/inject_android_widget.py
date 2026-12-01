@@ -15,10 +15,6 @@ for rel in ("res/layout/uroki_widget.xml", "res/xml/uroki_widget_info.xml", "res
 
 manifest = root / "AndroidManifest.xml"
 xml = manifest.read_text(encoding="utf-8")
-permission = '    <uses-permission android:name="android.permission.INTERNET" />\n'
-if "android.permission.INTERNET" not in xml:
-    xml = xml.replace("<application", permission + "    <application", 1)
-
 receiver = """
         <receiver
             android:name=".UrokiWidgetProvider"
@@ -35,4 +31,4 @@ receiver = """
 if "UrokiWidgetProvider" not in xml:
     xml = xml.replace("</application>", receiver + "\n    </application>")
 manifest.write_text(xml, encoding="utf-8")
-print("Injected screenshot-style native lesson widget, weather and JSON export plugin.")
+print("Injected lesson-only widget with subject colors and JSON export plugin.")
