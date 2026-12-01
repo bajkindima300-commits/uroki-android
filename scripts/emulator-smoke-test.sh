@@ -15,6 +15,18 @@ adb shell monkey -p "$PACKAGE" -c android.intent.category.LAUNCHER 1
 sleep 20
 adb shell pidof "$PACKAGE"
 
+# Exercise the notification receiver end-to-end on the emulator.
+SDK="$(adb shell getprop ro.build.version.sdk | tr -d '\r')"
+if [ "$SDK" -ge 33 ]; then
+  adb shell pm grant "$PACKAGE" android.permission.POST_NOTIFICATIONS
+fi
+adb shell am broadcast -n "$PACKAGE/com.bajkindima.uroki.UrokiNotificationReceiver" \
+  -a com.bajkindima.uroki.NOTIFY --es title UrokiNotificationSmokeTest \
+  --es body NotificationReceiverWorks --ei notification_id 314159
+sleep 2
+adb shell dumpsys notification > notification-dump.txt
+grep -q "UrokiNotificationSmokeTest" notification-dump.txt
+
 adb logcat -d -v threadtime > emulator-logcat.txt
 if grep -A12 "FATAL EXCEPTION" emulator-logcat.txt | grep -q "Process: $PACKAGE"; then
   echo "Application crashed during launch"
