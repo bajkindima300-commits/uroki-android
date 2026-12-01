@@ -138,5 +138,15 @@ replace_once(
 "weekly subject statistics"
 )
 
+
+import re
+source, import_color_count = re.subn(
+    r"setSchedule\(preview\);setDay",
+    "setSchedule(preview);setSubjectColors(Object.fromEntries(Object.values(preview).flat().map((l:any)=>[l.subject,l.color])));setDay",
+    source, count=1
+)
+if import_color_count != 1:
+    raise SystemExit("Could not preserve imported subject colors")
+
 page.write_text(source, encoding="utf-8")
 print("Patched app: subject catalog, stable subject colors, custom color persistence and same-subject color propagation.")
