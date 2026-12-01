@@ -42,6 +42,7 @@ jobs:
           sed -i '1i export const dynamic = "force-static";' app-src/app/manifest.ts
           python3 -m py_compile scripts/patch_web.py
           python3 scripts/patch_web.py
+          python3 scripts/patch_features.py
 
       - name: Inspect source before build
         run: |
