@@ -193,5 +193,18 @@ replace_once(
 "cap tabular and text import lesson counts"
 )
 
+
+config_path = Path("app-src/capacitor.config.ts")
+if config_path.exists():
+    config_text = config_path.read_text(encoding="utf-8")
+    config_text = config_text.replace("  bundledWebRuntime: false,\n", "")
+    config_path.write_text(config_text, encoding="utf-8")
+
+manifest_path = Path("app-src/app/manifest.ts")
+if manifest_path.exists():
+    manifest_text = manifest_path.read_text(encoding="utf-8")
+    manifest_text = manifest_text.replace('"any maskable"', '"maskable"').replace("'any maskable'", "'maskable'")
+    manifest_path.write_text(manifest_text, encoding="utf-8")
+
 page.write_text(source, encoding="utf-8")
 print("Patched app: subject catalog, stable subject colors, custom color persistence and same-subject color propagation.")
