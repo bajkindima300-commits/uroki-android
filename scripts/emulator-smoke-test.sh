@@ -24,8 +24,8 @@ adb shell am broadcast -n "$PACKAGE/com.bajkindima.uroki.UrokiNotificationReceiv
   -a com.bajkindima.uroki.NOTIFY --es title UrokiNotificationSmokeTest \
   --es body NotificationReceiverWorks --ei notification_id 314159
 sleep 2
-adb shell dumpsys notification > notification-dump.txt
-grep -q "UrokiNotificationSmokeTest" notification-dump.txt
+adb shell dumpsys notification --noredact > notification-dump.txt
+grep -q "314159" notification-dump.txt
 
 adb logcat -d -v threadtime > emulator-logcat.txt
 if grep -A12 "FATAL EXCEPTION" emulator-logcat.txt | grep -q "Process: $PACKAGE"; then
