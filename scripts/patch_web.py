@@ -148,5 +148,11 @@ source, import_color_count = re.subn(
 if import_color_count != 1:
     raise SystemExit("Could not preserve imported subject colors")
 
+replace_once(
+"function fileChosen(e:React.ChangeEvent<HTMLInputElement>){const f=e.target.files?.[0];if(!f)return;const reader=new FileReader();reader.onload=()=>setRaw(String(reader.result||''));reader.readAsText(f);e.target.value=''}",
+"function fileChosen(e:React.ChangeEvent<HTMLInputElement>){const f=e.target.files?.[0];if(!f)return;if(f.size>5*1024*1024){setNotice('Файл слишком большой. Максимальный размер — 5 МБ.');e.target.value='';return}const reader=new FileReader();reader.onload=()=>setRaw(String(reader.result||''));reader.onerror=()=>setNotice('Не удалось прочитать файл. Попробуй другой файл.');reader.readAsText(f);e.target.value=''}",
+"limit imported file size and handle read errors"
+)
+
 page.write_text(source, encoding="utf-8")
 print("Patched app: subject catalog, stable subject colors, custom color persistence and same-subject color propagation.")
