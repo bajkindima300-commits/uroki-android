@@ -41,6 +41,11 @@ public class UrokiWidgetProvider extends AppWidgetProvider {
         updateAll(context);
     }
 
+    @Override
+    public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager, int appWidgetId, android.os.Bundle options) {
+        updateOne(context, manager, appWidgetId);
+    }
+
     public static void updateAll(Context context) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         int[] ids = manager.getAppWidgetIds(new ComponentName(context, UrokiWidgetProvider.class));
@@ -49,6 +54,11 @@ public class UrokiWidgetProvider extends AppWidgetProvider {
 
     private static void updateOne(Context context, AppWidgetManager manager, int id) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.uroki_widget);
+        android.os.Bundle options = manager.getAppWidgetOptions(id);
+        int minWidth = options == null ? 300 : options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 300);
+        boolean compact = minWidth < 220;
+        views.setViewVisibility(R.id.widget_next, compact ? android.view.View.GONE : android.view.View.VISIBLE);
+        views.setViewVisibility(R.id.widget_stats, compact ? android.view.View.GONE : android.view.View.VISIBLE);
         JSONObject schedule = readSchedule(context);
         Calendar now = Calendar.getInstance();
         int dow = now.get(Calendar.DAY_OF_WEEK);
