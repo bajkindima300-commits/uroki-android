@@ -40,8 +40,8 @@ public class ScheduleWidgetPlugin extends Plugin {
                     String start = lesson.optString("start", "");
                     String end = lesson.optString("end", "");
                     if (subject.length() > 120 || start.length() > 5 || end.length() > 5) return false;
-                    if (!start.isEmpty() && !start.matches("([01]\\\\d|2[0-3]):[0-5]\\\\d")) return false;
-                    if (!end.isEmpty() && !end.matches("([01]\\\\d|2[0-3]):[0-5]\\\\d")) return false;
+                    if (!start.isEmpty() && !start.matches("([01]\\d|2[0-3]):[0-5]\\d")) return false;
+                    if (!end.isEmpty() && !end.matches("([01]\\d|2[0-3]):[0-5]\\d")) return false;
                 }
             }
             return true;
