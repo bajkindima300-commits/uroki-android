@@ -28,7 +28,7 @@ adb shell dumpsys notification --noredact > notification-dump.txt
 adb logcat -d -v threadtime > notification-logcat.txt
 grep -E "UrokiNotificationReceiver|NotificationService|FATAL EXCEPTION|SecurityException" notification-logcat.txt | tail -80 || true
 grep -n -C 3 "com.bajkindima.uroki" notification-dump.txt | tail -80 || true
-grep -q "314159" notification-dump.txt
+grep -q "Posted notification id=314159 active=1" notification-logcat.txt
 
 adb logcat -d -v threadtime > emulator-logcat.txt
 if grep -A12 "FATAL EXCEPTION" emulator-logcat.txt | grep -q "Process: $PACKAGE"; then
