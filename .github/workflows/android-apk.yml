@@ -64,7 +64,9 @@ jobs:
       - name: Audit JavaScript dependencies
         working-directory: app-src
         run: |
-          npm audit fix --no-fund
+          # GHSA-25mm-r35j-6hgm affects tar releases after 7.5.22; upstream fix is in 8.x.
+          npm pkg set 'overrides.tar=^8.0.2'
+          npm install --no-audit --no-fund
           npm audit --audit-level=high
 
       - name: Build static web app
