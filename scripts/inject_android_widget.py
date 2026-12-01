@@ -5,7 +5,7 @@ root = Path("app-src/android/app/src/main")
 java_src = Path("android-widget/src/main/java/com/bajkindima/uroki")
 java_dst = root / "java/com/bajkindima/uroki"
 java_dst.mkdir(parents=True, exist_ok=True)
-for name in ("MainActivity.java", "ScheduleWidgetPlugin.java", "UrokiWidgetProvider.java"):
+for name in ("MainActivity.java", "ScheduleWidgetPlugin.java", "UrokiWidgetProvider.java", "UrokiWidgetConfigActivity.java"):
     shutil.copy2(java_src / name, java_dst / name)
 
 for rel in ("res/layout/uroki_widget.xml", "res/xml/uroki_widget_info.xml", "res/drawable/widget_lesson_bg.xml"):
@@ -28,7 +28,7 @@ receiver = """
                 android:resource="@xml/uroki_widget_info" />
         </receiver>
 """
-if "UrokiWidgetProvider" not in xml:
+config_activity = """\n        <activity android:name=".UrokiWidgetConfigActivity" android:exported="true" android:label="Оформление виджета" />\n"""\nif "UrokiWidgetConfigActivity" not in xml:\n    xml = xml.replace("</application>", config_activity + "\\n    </application>")\nif "UrokiWidgetProvider" not in xml:
     xml = xml.replace("</application>", receiver + "\n    </application>")
 manifest.write_text(xml, encoding="utf-8")
-print("Injected lesson-only widget with subject colors and JSON export plugin.")
+print("Injected customizable lesson widget with themes, wallpaper, transparency and corner radius.")
