@@ -28,7 +28,15 @@ receiver = """
                 android:resource="@xml/uroki_widget_info" />
         </receiver>
 """
-config_activity = """\n        <activity android:name=".UrokiWidgetConfigActivity" android:exported="true" android:label="Оформление виджета" />\n"""\nif "UrokiWidgetConfigActivity" not in xml:\n    xml = xml.replace("</application>", config_activity + "\\n    </application>")\nif "UrokiWidgetProvider" not in xml:
+config_activity = """
+        <activity
+            android:name=".UrokiWidgetConfigActivity"
+            android:exported="true"
+            android:label="Оформление виджета" />
+"""
+if "UrokiWidgetConfigActivity" not in xml:
+    xml = xml.replace("</application>", config_activity + "\\n    </application>")
+if "UrokiWidgetProvider" not in xml:
     xml = xml.replace("</application>", receiver + "\n    </application>")
 manifest.write_text(xml, encoding="utf-8")
 print("Injected customizable lesson widget with themes, wallpaper, transparency and corner radius.")
