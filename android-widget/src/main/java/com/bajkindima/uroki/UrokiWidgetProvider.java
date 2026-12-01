@@ -57,7 +57,7 @@ public class UrokiWidgetProvider extends AppWidgetProvider {
         String[] themes={"#7C6CF2","#172033","#F2F4F8","#168B86","#D65D83"};int theme=p.getInt("widget_theme",0);int base=Color.parseColor(themes[Math.max(0,Math.min(themes.length-1,theme))]);int opacity=p.getInt("widget_opacity",92);int radius=p.getInt("widget_radius",24);
         String photo=p.getString("photo_uri",null); Bitmap photoBitmap=null;
         if(photo!=null){try(InputStream in=c.getContentResolver().openInputStream(Uri.parse(photo))){photoBitmap=BitmapFactory.decodeStream(in);}catch(Exception ignored){}}
-        Bitmap background=makeRoundedBackground(base,opacity,radius,photoBitmap);
+        boolean lightTheme=theme==2;int textColor=lightTheme?Color.rgb(34,39,51):Color.WHITE;\n        int mutedColor=lightTheme?Color.rgb(65,72,88):Color.rgb(255,241,238);\n        for(int viewId:new int[]{R.id.widget_day,R.id.widget_day_badge,R.id.widget_subject,R.id.widget_time,R.id.widget_countdown,R.id.widget_next,R.id.widget_stats,R.id.widget_settings})v.setTextColor(viewId,textColor);\n        v.setTextColor(R.id.widget_time,mutedColor);v.setTextColor(R.id.widget_next,mutedColor);\n        Bitmap background=makeRoundedBackground(base,opacity,radius,photoBitmap);
         v.setImageViewBitmap(R.id.widget_wallpaper,background);
         v.setViewVisibility(R.id.widget_wallpaper,android.view.View.VISIBLE);
         v.setInt(R.id.widget_lesson_card,"setBackgroundColor",Color.TRANSPARENT);
@@ -70,7 +70,7 @@ public class UrokiWidgetProvider extends AppWidgetProvider {
         android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         paint.setAlpha(Math.max(0,Math.min(100,opacity))*255/100);
         android.graphics.RectF rect=new android.graphics.RectF(0,0,w,h);
-        if(photo!=null){android.graphics.BitmapShader shader=new android.graphics.BitmapShader(photo,android.graphics.Shader.TileMode.CLAMP,android.graphics.Shader.TileMode.CLAMP);android.graphics.Matrix matrix=new android.graphics.Matrix();float scale=Math.max((float)w/photo.getWidth(),(float)h/photo.getHeight());matrix.setScale(scale,scale);matrix.postTranslate((w-photo.getWidth()*scale)/2f,(h-photo.getHeight()*scale)/2f);shader.setLocalMatrix(matrix);paint.setShader(shader);}else{paint.setColor(color);}
+        if(photo!=null){paint.setAlpha(Math.max(0,Math.min(100,opacity))*255/100);android.graphics.BitmapShader shader=new android.graphics.BitmapShader(photo,android.graphics.Shader.TileMode.CLAMP,android.graphics.Shader.TileMode.CLAMP);android.graphics.Matrix matrix=new android.graphics.Matrix();float scale=Math.max((float)w/photo.getWidth(),(float)h/photo.getHeight());matrix.setScale(scale,scale);matrix.postTranslate((w-photo.getWidth()*scale)/2f,(h-photo.getHeight()*scale)/2f);shader.setLocalMatrix(matrix);paint.setShader(shader);}else{paint.setColor(Color.argb(Math.max(0,Math.min(100,opacity))*255/100,Color.red(color),Color.green(color),Color.blue(color)));}
         canvas.drawRoundRect(rect,Math.max(0,radius)*2f,Math.max(0,radius)*2f,paint);
         return out;
     }
