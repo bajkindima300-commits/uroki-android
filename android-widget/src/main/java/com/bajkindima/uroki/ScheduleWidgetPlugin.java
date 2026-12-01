@@ -66,6 +66,10 @@ public class ScheduleWidgetPlugin extends Plugin {
     @PluginMethod
     public void exportJson(PluginCall call) {
         String json = call.getString("json", "{}");
+        if (!isValidSchedule(json)) {
+            call.reject("Некорректная или слишком большая резервная копия");
+            return;
+        }
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("application/json");
