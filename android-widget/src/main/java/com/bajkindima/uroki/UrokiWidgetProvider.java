@@ -38,11 +38,11 @@ public class UrokiWidgetProvider extends AppWidgetProvider {
         v.setViewVisibility(R.id.widget_next,compact?android.view.View.GONE:android.view.View.VISIBLE);
         v.setViewVisibility(R.id.widget_stats,compact?android.view.View.GONE:android.view.View.VISIBLE);
         JSONObject schedule=readSchedule(c);Calendar now=Calendar.getInstance();int dow=now.get(Calendar.DAY_OF_WEEK);boolean sunday=dow==Calendar.SUNDAY;int today=sunday?5:dow-Calendar.MONDAY;
-        String nowTime=new SimpleDateFormat("HH:mm",Locale.US).format(now.getTime());Lesson chosen=null;ArrayList<Lesson> later=new ArrayList<>();int offsetChosen=0,calendarOffsetChosen=0,num=0;boolean current=false;
+        String nowTime=new SimpleDateFormat("HH:mm",Locale.US).format(now.getTime());Lesson chosen=null;ArrayList<Lesson> later=new ArrayList<>();int calendarOffsetChosen=0,num=0;boolean current=false;
         for(int off=sunday?1:0;off<7&&chosen==null;off++){ArrayList<Lesson> list=lessonsFor(schedule,DAYS[(today+off)%6]);Collections.sort(list,Comparator.comparing(a->a.start));if(list.isEmpty())continue;
             if(off==0){for(int i=0;i<list.size();i++){Lesson x=list.get(i);if(!x.start.isEmpty()&&!x.end.isEmpty()&&x.start.compareTo(nowTime)<=0&&x.end.compareTo(nowTime)>0){chosen=x;num=i+1;current=true;later.addAll(list.subList(i+1,list.size()));break;}}
                 if(chosen==null)for(int i=0;i<list.size();i++)if(list.get(i).start.compareTo(nowTime)>0){chosen=list.get(i);num=i+1;later.addAll(list.subList(i+1,list.size()));break;}
-            }else{chosen=list.get(0);num=1;later.addAll(list.subList(1,list.size()));}if(chosen!=null){offsetChosen=off;calendarOffsetChosen=off+Math.floorDiv((sunday?-1:today)+off,6);}
+            }else{chosen=list.get(0);num=1;later.addAll(list.subList(1,list.size()));}if(chosen!=null)calendarOffsetChosen=off+Math.floorDiv((sunday?-1:today)+off,6);
         }
         if(chosen==null){v.setTextViewText(R.id.widget_day,"СЛЕДУЮЩИЙ УРОК");v.setTextViewText(R.id.widget_day_badge,"");v.setTextViewText(R.id.widget_subject,"Уроки пока не добавлены");v.setTextViewText(R.id.widget_time,"Добавь расписание в приложении");v.setTextViewText(R.id.widget_next,"Виджет обновится автоматически");v.setViewVisibility(R.id.widget_countdown,android.view.View.GONE);}
         else{
