@@ -63,7 +63,9 @@ jobs:
 
       - name: Audit JavaScript dependencies
         working-directory: app-src
-        run: npm audit --audit-level=high
+        run: |
+          npm audit fix --no-fund
+          npm audit --audit-level=high
 
       - name: Build static web app
         working-directory: app-src
