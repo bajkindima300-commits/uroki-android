@@ -43,7 +43,7 @@ import xml.etree.ElementTree as ET
 root=ET.parse("widget-config.xml").getroot()
 for node in root.iter("node"):
     if "сохранить оформление" in node.attrib.get("text","").lower():
-        m=re.match(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]",node.attrib.get("bounds",""))
+        m=re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]",node.attrib.get("bounds",""))
         if m:
             x1,y1,x2,y2=map(int,m.groups())
             print((x1+x2)//2,(y1+y2)//2)
