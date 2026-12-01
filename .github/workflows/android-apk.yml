@@ -39,6 +39,16 @@ jobs:
           unzip -o uroki-android-source.zip -d app-src
           sed -i '1i export const dynamic = "force-static";' app-src/app/manifest.ts
 
+      - name: Inspect source before build
+        run: |
+          echo "=== SOURCE FILES ==="
+          find app-src -maxdepth 4 -type f | sort
+          for f in app-src/package.json app-src/capacitor.config.ts app-src/capacitor.config.json app-src/app/page.tsx app-src/app/page.jsx app-src/app/globals.css app-src/lib/storage.ts app-src/lib/storage.js app-src/lib/schedule.ts app-src/lib/schedule.js; do
+            if [ -f "$f" ]; then echo "=== $f ==="; sed -n '1,260p' "$f"; fi
+          done
+          echo "=== NATIVE / EXPORT REFERENCES ==="
+          grep -RniE "export.*json|JSON\.stringify|JSON\.parse|localStorage|AppWidget|widget|photo|image" app-src --exclude-dir=node_modules --exclude='*.lock' | head -n 500 || true
+
       - name: Install JavaScript dependencies
         working-directory: app-src
         run: npm install --no-audit --no-fund
