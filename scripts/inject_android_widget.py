@@ -35,7 +35,7 @@ config_activity = """
             android:label="Оформление виджета" />
 """
 if "UrokiWidgetConfigActivity" not in xml:
-    xml = xml.replace("</application>", config_activity + "\\n    </application>")
+    xml = xml.replace("</application>", config_activity + "\n    </application>")
 if "UrokiWidgetProvider" not in xml:
     xml = xml.replace("</application>", receiver + "\n    </application>")
 manifest.write_text(xml, encoding="utf-8")
