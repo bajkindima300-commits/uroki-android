@@ -118,7 +118,6 @@ jobs:
             grep -q "Сохранить оформление" widget-config.xml
             adb shell input keyevent 4
             echo "Emulator smoke tests passed."
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
       - name: Upload APK artifact
         if: success()
         uses: actions/upload-artifact@v4
