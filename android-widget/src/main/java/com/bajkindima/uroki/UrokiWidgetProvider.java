@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.widget.RemoteViews;
 
@@ -24,12 +25,13 @@ public class UrokiWidgetProvider extends AppWidgetProvider {
     };
 
     static class Lesson {
-        String subject, start, end, room;
+        String subject, start, end, room, color;
         Lesson(JSONObject item) {
             subject = item.optString("subject", "Урок");
             start = item.optString("start", "");
             end = item.optString("end", "");
             room = item.optString("room", "");
+            color = item.optString("color", "#7c6cf2");
         }
     }
 
@@ -107,6 +109,13 @@ public class UrokiWidgetProvider extends AppWidgetProvider {
 
         views.setInt(R.id.widget_lesson_card, "setBackgroundColor",
             colorForSubject(chosen == null ? "" : chosen.subject));
+        int cardColor;
+        try {
+            cardColor = Color.parseColor(chosen == null ? "#7c6cf2" : chosen.color);
+        } catch (Exception ignored) {
+            cardColor = Color.rgb(124, 108, 242);
+        }
+        views.setColorStateList(R.id.widget_lesson_card, "setBackgroundTintList", ColorStateList.valueOf(cardColor));
         manager.updateAppWidget(id, views);
     }
 
