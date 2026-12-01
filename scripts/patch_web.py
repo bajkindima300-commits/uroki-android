@@ -90,5 +90,53 @@ replace_once(
 "<label>Предмет</label><div className=\"subject-catalog\">{subjectPresets.map(p=><button type=\"button\" key={p.name} className=\"small-btn\" onClick={()=>chooseSubject(p.name,p.color)} style={{borderColor:subject===p.name?(subjectColors[p.name]||p.color):undefined,background:subject===p.name?(subjectColors[p.name]||p.color)+'30':undefined}}><span style={{display:'inline-block',width:9,height:9,borderRadius:20,background:subjectColors[p.name]||p.color}}/>{p.name}</button>)}</div><label>Свой предмет<input value={subject} onChange={e=>{setSubject(e.target.value);setColor(subjectColors[e.target.value]||subjectDefaultColor(e.target.value))}} placeholder=\"Введи название своего предмета\" autoFocus/></label>",
 "catalog in add lesson dialog"
 )
+
+# Homework, richer backups and per-subject weekly statistics.
+replace_once(
+"type Lesson = { id: string; subject: string; room: string; start: string; end: string; color: string }",
+"type Lesson = { id: string; subject: string; room: string; start: string; end: string; color: string; homework?: string }",
+"homework model"
+)
+replace_once(
+"const [subject,setSubject]=useState(''); const [room,setRoom]=useState(''); const [start,setStart]=useState('08:30'); const [end,setEnd]=useState('09:10'); const [color,setColor]=useState(palette[0]); const [subjectColors,setSubjectColors]=useState<Record<string,string>>({})",
+"const [subject,setSubject]=useState(''); const [room,setRoom]=useState(''); const [start,setStart]=useState('08:30'); const [end,setEnd]=useState('09:10'); const [color,setColor]=useState(palette[0]); const [subjectColors,setSubjectColors]=useState<Record<string,string>>({}); const [homework,setHomework]=useState('')",
+"homework state"
+)
+replace_once(
+"function openAdd(){setEditing(null);setSubject('');setRoom('');setStart('08:30');setEnd('09:10');setColor(palette[0]);setModal(true)}",
+"function openAdd(){setEditing(null);setSubject('');setRoom('');setStart('08:30');setEnd('09:10');setColor(palette[0]);setHomework('');setModal(true)}",
+"clear homework on new lesson"
+)
+replace_once(
+"function openEdit(l:Lesson){setEditing(l);setSubject(l.subject);setRoom(l.room);setStart(l.start);setEnd(l.end);setColor(l.color);setModal(true)}",
+"function openEdit(l:Lesson){setEditing(l);setSubject(l.subject);setRoom(l.room);setStart(l.start);setEnd(l.end);setColor(l.color);setHomework(l.homework||'');setModal(true)}",
+"edit homework"
+)
+replace_once(
+"const item={id:editing?.id||uid(),subject:name,room:room.trim(),start,end,color:chosenColor};",
+"const item={id:editing?.id||uid(),subject:name,room:room.trim(),start,end,color:chosenColor,homework:homework.trim()};",
+"save homework"
+)
+replace_once(
+"color:subjectDefaultColor(String(x.subject||x.title||x.name||'Урок'))",
+"color:x.color||subjectDefaultColor(String(x.subject||x.title||x.name||'Урок')),homework:String(x.homework||'')",
+"preserve imported homework and colors"
+)
+replace_once(
+"async function exportJson(){const json=JSON.stringify({schedule},null,2);",
+"async function exportJson(){const json=JSON.stringify({format:'uroki-backup',version:2,exportedAt:new Date().toISOString(),schedule,subjectColors},null,2);",
+"complete backup format"
+)
+replace_once(
+"<label>Кабинет<input value={room} onChange={e=>setRoom(e.target.value)} placeholder=\"Например, 215\"/></label>",
+"<label>Кабинет<input value={room} onChange={e=>setRoom(e.target.value)} placeholder=\"Например, 215\"/></label><label>Домашнее задание<textarea value={homework} onChange={e=>setHomework(e.target.value)} placeholder=\"Что нужно сделать к следующему уроку…\" rows={3}/></label>",
+"homework editor"
+)
+replace_once(
+"</section>\n    {notice&&",
+"</section>\n    <section className=\"summary-row\"><div className=\"summary-card\" style={{gridColumn:'1 / -1'}}><span>СТАТИСТИКА ПО ПРЕДМЕТАМ</span><div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:10,marginTop:12}}>{Object.entries(Object.values(schedule).flat().reduce((acc:Record<string,number>,l)=>{acc[l.subject]=(acc[l.subject]||0)+1;return acc},{})).sort((a,b)=>b[1]-a[1]).map(([name,count])=><div key={name} style={{display:'flex',justifyContent:'space-between',gap:8}}><span>{name}</span><b>{count}</b></div>)}</div></div></section>\n    {notice&&",
+"weekly subject statistics"
+)
+
 page.write_text(source, encoding="utf-8")
 print("Patched app: subject catalog, stable subject colors, custom color persistence and same-subject color propagation.")
