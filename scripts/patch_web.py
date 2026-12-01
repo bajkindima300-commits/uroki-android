@@ -176,5 +176,22 @@ replace_once(
 "bound and sanitize JSON imports"
 )
 
+
+source, table_cap_count = re.subn(
+    r"result\[col\.day\]\.push\(\.\.\.parsed\)",
+    "appendImportedLessons(result,col.day,parsed)",
+    source
+)
+source, text_cap_count = re.subn(
+    r"result\[current\]\.push\(\.\.\.parsed\)",
+    "appendImportedLessons(result,current,parsed)",
+    source
+)
+replace_once(
+"function lessonFromCell(value: string, day: string, index: number, rowText=''): Lesson[] {",
+"function appendImportedLessons(result:Schedule,day:string,lessons:Lesson[]){const total=Object.values(result).reduce((n,a)=>n+a.length,0);const allowed=Math.max(0,Math.min(30-(result[day]||[]).length,120-total));result[day].push(...lessons.slice(0,allowed))}\nfunction lessonFromCell(value: string, day: string, index: number, rowText=''): Lesson[] {",
+"cap tabular and text import lesson counts"
+)
+
 page.write_text(source, encoding="utf-8")
 print("Patched app: subject catalog, stable subject colors, custom color persistence and same-subject color propagation.")
