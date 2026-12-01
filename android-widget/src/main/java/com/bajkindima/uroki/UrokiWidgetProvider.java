@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.os.SystemClock;
 import android.graphics.Color;
 import android.widget.RemoteViews;
 
@@ -59,6 +60,7 @@ public class UrokiWidgetProvider extends AppWidgetProvider {
         ArrayList<Lesson> later = new ArrayList<>();
         int dayOffset = 0;
         int lessonNumber = 0;
+        boolean isCurrent = false;
         for (int offset = sunday ? 1 : 0; offset < 7 && chosen == null; offset++) {
             int index = (todayIndex + offset) % DAYS.length;
             ArrayList<Lesson> list = lessonsFor(schedule, DAYS[index]);
@@ -66,11 +68,24 @@ public class UrokiWidgetProvider extends AppWidgetProvider {
             if (list.isEmpty()) continue;
             if (offset == 0) {
                 for (int i = 0; i < list.size(); i++) {
-                    if (list.get(i).start.compareTo(nowTime) > 0) {
-                        chosen = list.get(i);
+                    Lesson item = list.get(i);
+                    if (!item.start.isEmpty() && !item.end.isEmpty() &&
+                        item.start.compareTo(nowTime) <= 0 && item.end.compareTo(nowTime) > 0) {
+                        chosen = item;
                         lessonNumber = i + 1;
+                        isCurrent = true;
                         later.addAll(list.subList(i + 1, list.size()));
                         break;
+                    }
+                }
+                if (chosen == null) {
+                    for (int i = 0; i < list.size(); i++) {
+                        if (list.get(i).start.compareTo(nowTime) > 0) {
+                            chosen = list.get(i);
+                            lessonNumber = i + 1;
+                            later.addAll(list.subList(i + 1, list.size()));
+                            break;
+                        }
                     }
                 }
             } else {
@@ -89,7 +104,7 @@ public class UrokiWidgetProvider extends AppWidgetProvider {
             views.setTextViewText(R.id.widget_next, "Виджет обновится автоматически");
         } else {
             String badge = dayOffset == 0 ? "Сегодня" : dayOffset == 1 ? "Завтра" : "Через " + dayOffset + " дн.";
-            views.setTextViewText(R.id.widget_day, "СЛЕДУЮЩИЙ УРОК");
+            views.setTextViewText(R.id.widget_day, isCurrent ? "СЕЙЧАС ИДЁТ УРОК" : "СЛЕДУЮЩИЙ УРОК");
             views.setTextViewText(R.id.widget_day_badge, badge);
             views.setTextViewText(R.id.widget_subject, chosen.subject);
             views.setTextViewText(R.id.widget_time,
@@ -105,8 +120,31 @@ public class UrokiWidgetProvider extends AppWidgetProvider {
             }
             views.setTextViewText(R.id.widget_next,
                 next.length() == 0 ? "Открой приложение для всего расписания" : "Дальше: " + next);
+            try {
+                String clock = isCurrent ? chosen.end : chosen.start;
+                Calendar target = (Calendar) now.clone();
+                target.set(Calendar.HOUR_OF_DAY, Integer.parseInt(clock.substring(0, 2)));
+                target.set(Calendar.MINUTE, Integer.parseInt(clock.substring(3, 5)));
+                target.set(Calendar.SECOND, 0);
+                target.set(Calendar.MILLISECOND, 0);
+                long remaining = target.getTimeInMillis() - now.getTimeInMillis();
+                if (remaining > 0) {
+                    views.setChronometer(R.id.widget_countdown, SystemClock.elapsedRealtime() + remaining,
+                        isCurrent ? "До конца: %s" : "До начала: %s", true);
+                    views.setChronometerCountDown(R.id.widget_countdown, true);
+                    views.setViewVisibility(R.id.widget_countdown, android.view.View.VISIBLE);
+                } else {
+                    views.setViewVisibility(R.id.widget_countdown, android.view.View.GONE);
+                }
+            } catch (Exception ignored) {
+                views.setViewVisibility(R.id.widget_countdown, android.view.View.GONE);
+            }
         }
 
+        int todayCount = lessonsFor(schedule, DAYS[todayIndex]).size();
+        int weekCount = 0;
+        for (String day : DAYS) weekCount += lessonsFor(schedule, day).size();
+        views.setTextViewText(R.id.widget_stats, "Сегодня: " + todayCount + " уроков   ·   За неделю: " + weekCount);
         views.setInt(R.id.widget_lesson_card, "setBackgroundColor",
             colorForSubject(chosen == null ? "" : chosen.subject));
         int cardColor;
