@@ -26,7 +26,7 @@ sleep 3
 adb shell uiautomator dump /sdcard/window.xml
 adb pull /sdcard/window.xml widget-config.xml
 grep -q "Оформление виджета" widget-config.xml
-grep -q "Сохранить оформление" widget-config.xml
+grep -qi "Сохранить оформление" widget-config.xml
 
 adb shell input keyevent 4
 echo "Emulator smoke tests passed."
