@@ -56,7 +56,7 @@ public class UrokiWidgetProvider extends AppWidgetProvider {
         android.content.SharedPreferences p=c.getSharedPreferences("uroki_widget",Context.MODE_PRIVATE);
         String[] themes={"#7C6CF2","#172033","#F2F4F8","#168B86","#D65D83"};int theme=p.getInt("widget_theme",0);int base=Color.parseColor(themes[Math.max(0,Math.min(themes.length-1,theme))]);int opacity=p.getInt("widget_opacity",92);int radius=p.getInt("widget_radius",24);
         String photo=p.getString("photo_uri",null); Bitmap photoBitmap=null;
-        if(photo!=null){try(InputStream in=c.getContentResolver().openInputStream(Uri.parse(photo))){photoBitmap=BitmapFactory.decodeStream(in);}catch(Exception ignored){}}
+        if(photo!=null){try{photoBitmap=decodeWallpaper(c,Uri.parse(photo),720,420);}catch(Exception ignored){}}
         boolean lightTheme=theme==2;int textColor=lightTheme?Color.rgb(34,39,51):Color.WHITE;
         int mutedColor=lightTheme?Color.rgb(65,72,88):Color.rgb(255,241,238);
         for(int viewId:new int[]{R.id.widget_day,R.id.widget_day_badge,R.id.widget_subject,R.id.widget_time,R.id.widget_countdown,R.id.widget_next,R.id.widget_stats,R.id.widget_settings})v.setInt(viewId,"setTextColor",textColor);
@@ -67,6 +67,25 @@ public class UrokiWidgetProvider extends AppWidgetProvider {
         v.setInt(R.id.widget_lesson_card,"setBackgroundColor",Color.TRANSPARENT);
         Intent cfg=new Intent(c,UrokiWidgetConfigActivity.class);cfg.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id);cfg.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);int flags=PendingIntent.FLAG_UPDATE_CURRENT|(android.os.Build.VERSION.SDK_INT>=23?PendingIntent.FLAG_IMMUTABLE:0);v.setOnClickPendingIntent(R.id.widget_settings,PendingIntent.getActivity(c,id,cfg,flags));
         manager.updateAppWidget(id,v);
+    }
+    private static Bitmap decodeWallpaper(Context context, Uri uri, int reqWidth, int reqHeight) throws Exception {
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        try (InputStream input = context.getContentResolver().openInputStream(uri)) {
+            if (input == null) return null;
+            BitmapFactory.decodeStream(input, null, bounds);
+        }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
+        int sample = 1;
+        while (bounds.outWidth / sample > reqWidth * 2 || bounds.outHeight / sample > reqHeight * 2) {
+            sample *= 2;
+        }
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inSampleSize = sample;
+        options.inPreferredConfig = Bitmap.Config.RGB_565;
+        try (InputStream input = context.getContentResolver().openInputStream(uri)) {
+            return input == null ? null : BitmapFactory.decodeStream(input, null, options);
+        }
     }
     private static Bitmap makeRoundedBackground(int color,int opacity,int radius,Bitmap photo){
         int w=720,h=420;Bitmap out=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
