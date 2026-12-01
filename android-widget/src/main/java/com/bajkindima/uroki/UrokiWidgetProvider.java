@@ -52,21 +52,50 @@ public class UrokiWidgetProvider extends AppWidgetProvider {
             v.setTextViewText(R.id.widget_next,n.length()==0?"Открой приложение для всего расписания":"Дальше: "+n);
             try{String clock=current?chosen.end:chosen.start;Calendar target=(Calendar)now.clone();target.add(Calendar.DAY_OF_YEAR,calendarOffsetChosen);target.set(Calendar.HOUR_OF_DAY,Integer.parseInt(clock.substring(0,2)));target.set(Calendar.MINUTE,Integer.parseInt(clock.substring(3,5)));target.set(Calendar.SECOND,0);target.set(Calendar.MILLISECOND,0);long rem=target.getTimeInMillis()-now.getTimeInMillis();if(rem>0){v.setChronometer(R.id.widget_countdown,SystemClock.elapsedRealtime()+rem,current?"До конца: %s":"До начала: %s",true);v.setChronometerCountDown(R.id.widget_countdown,true);v.setViewVisibility(R.id.widget_countdown,android.view.View.VISIBLE);}else v.setViewVisibility(R.id.widget_countdown,android.view.View.GONE);}catch(Exception e){v.setViewVisibility(R.id.widget_countdown,android.view.View.GONE);}
         }
-        int count=lessonsFor(schedule,DAYS[today]).size(),week=0;for(String d:DAYS)week+=lessonsFor(schedule,d).size();v.setTextViewText(R.id.widget_stats,"Сегодня: "+count+" уроков   ·   За неделю: "+week);
+        int count=lessonsFor(schedule,DAYS[today]).size(),week=0;for(String d:DAYS)week+=lessonsFor(schedule,d).size();v.setTextViewText(R.id.widget_stats,themeTag(c)+"Сегодня: "+count+" уроков   ·   За неделю: "+week);
         android.content.SharedPreferences p=c.getSharedPreferences("uroki_widget",Context.MODE_PRIVATE);
-        String[] themes={"#7C6CF2","#172033","#F2F4F8","#168B86","#D65D83"};int theme=p.getInt("widget_theme",0);int base=Color.parseColor(themes[Math.max(0,Math.min(themes.length-1,theme))]);int opacity=p.getInt("widget_opacity",92);int radius=p.getInt("widget_radius",24);
+        String[] themes={"#7C6CF2","#172033","#F2F4F8","#168B86","#D65D83","#6C315E"};int theme=p.getInt("widget_theme",0);int base=Color.parseColor(themes[Math.max(0,Math.min(themes.length-1,theme))]);int opacity=p.getInt("widget_opacity",92);int radius=p.getInt("widget_radius",24);
         String photo=p.getString("photo_uri",null); Bitmap photoBitmap=null;
         if(photo!=null){try{photoBitmap=decodeWallpaper(c,Uri.parse(photo),720,420);}catch(Exception ignored){}}
         boolean lightTheme=theme==2;int textColor=lightTheme?Color.rgb(34,39,51):Color.WHITE;
-        int mutedColor=lightTheme?Color.rgb(65,72,88):Color.rgb(255,241,238);
+        int mutedColor=lightTheme?Color.rgb(65,72,88):(theme==5?Color.rgb(255,211,231):Color.rgb(255,241,238));
         for(int viewId:new int[]{R.id.widget_day,R.id.widget_day_badge,R.id.widget_subject,R.id.widget_time,R.id.widget_countdown,R.id.widget_next,R.id.widget_stats,R.id.widget_settings})v.setInt(viewId,"setTextColor",textColor);
         v.setInt(R.id.widget_time,"setTextColor",mutedColor);v.setInt(R.id.widget_next,"setTextColor",mutedColor);
-        Bitmap background=makeRoundedBackground(base,opacity,radius,photoBitmap);
+        Bitmap background=(theme==5&&photoBitmap==null)?makeViceCityBackground(opacity,radius):makeRoundedBackground(base,opacity,radius,photoBitmap);
         v.setImageViewBitmap(R.id.widget_wallpaper,background);
         v.setViewVisibility(R.id.widget_wallpaper,android.view.View.VISIBLE);
         v.setInt(R.id.widget_lesson_card,"setBackgroundColor",Color.TRANSPARENT);
         Intent cfg=new Intent(c,UrokiWidgetConfigActivity.class);cfg.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id);cfg.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);int flags=PendingIntent.FLAG_UPDATE_CURRENT|(android.os.Build.VERSION.SDK_INT>=23?PendingIntent.FLAG_IMMUTABLE:0);v.setOnClickPendingIntent(R.id.widget_settings,PendingIntent.getActivity(c,id,cfg,flags));
         manager.updateAppWidget(id,v);
+    }
+    private static String themeTag(Context c) {
+        return c.getSharedPreferences("uroki_widget",Context.MODE_PRIVATE).getInt("widget_theme",0)==5?"VICE CITY EDITION  •  ":"";
+    }
+    private static Bitmap makeViceCityBackground(int opacity,int radius) {
+        int w=720,h=420;Bitmap out=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas canvas=new android.graphics.Canvas(out);
+        android.graphics.Path clip=new android.graphics.Path();
+        clip.addRoundRect(new android.graphics.RectF(0,0,w,h),Math.max(0,radius)*2f,Math.max(0,radius)*2f,android.graphics.Path.Direction.CW);
+        canvas.clipPath(clip);
+        android.graphics.Paint p=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        p.setAlpha(Math.max(0,Math.min(100,opacity))*255/100);
+        p.setShader(new android.graphics.LinearGradient(0,0,w,h, new int[]{Color.rgb(40,25,75),Color.rgb(151,57,111),Color.rgb(246,126,126)},null,android.graphics.Shader.TileMode.CLAMP));
+        canvas.drawRect(0,0,w,h,p);p.setShader(null);
+        p.setColor(Color.argb(150,255,190,183));canvas.drawCircle(555,125,66,p);
+        p.setColor(Color.argb(55,255,245,225));canvas.drawCircle(555,125,83,p);
+        p.setColor(Color.argb(130,38,28,69));
+        float[] buildings={0,230,75,420,70,190,135,420,128,245,195,420,188,205,252,420,245,260,305,420,300,215,365,420,358,250,425,420,418,205,485,420,478,235,545,420,538,195,605,420,598,250,665,420,658,220,720,420};
+        for(int i=0;i<buildings.length;i+=4)canvas.drawRect(buildings[i],buildings[i+1],buildings[i+2],buildings[i+3],p);
+        p.setColor(Color.argb(155,255,174,205));
+        for(int x=20;x<700;x+=48)for(int y=265;y<385;y+=34)canvas.drawRect(x,y,x+8,y+13,p);
+        p.setColor(Color.argb(170,38,24,64));canvas.drawRect(0,382,w,h,p);
+        p.setColor(Color.argb(170,255,112,166));canvas.drawRect(0,378,w,382,p);
+        p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(5);p.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+        p.setColor(Color.argb(210,255,166,203));
+        android.graphics.Path palm=new android.graphics.Path();palm.moveTo(90,420);palm.quadTo(80,320,112,245);palm.quadTo(126,210,151,195);canvas.drawPath(palm,p);
+        for(int i=0;i<6;i++){android.graphics.Path leaf=new android.graphics.Path();leaf.moveTo(151,195);leaf.quadTo(105+i*17,150-i*3,45+i*32,165+i*4);canvas.drawPath(leaf,p);}
+        p.setStyle(android.graphics.Paint.Style.FILL);p.setColor(Color.argb(180,35,25,65));canvas.drawRect(0,405,w,h,p);
+        return out;
     }
     private static Bitmap decodeWallpaper(Context context, Uri uri, int reqWidth, int reqHeight) throws Exception {
         BitmapFactory.Options bounds = new BitmapFactory.Options();
