@@ -49,7 +49,7 @@ replace_once(
 )
 replace_once(
 "  useEffect(()=>{ try { const saved=localStorage.getItem('uroki-schedule-v1'); if(saved) setSchedule(JSON.parse(saved)) } catch{} setLoaded(true); if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{}) },[])\n",
-"  useEffect(()=>{ try { const savedColors=JSON.parse(localStorage.getItem('uroki-subject-colors-v1')||'{}'); setSubjectColors(savedColors); const saved=localStorage.getItem('uroki-schedule-v1'); if(saved){const data=JSON.parse(saved);setSchedule(Object.fromEntries(days.map(d=>[d,(data[d]||[]).map((l:any)=>({...l,color:savedColors[l.subject]||subjectDefaultColor(l.subject)}))])))} } catch{} setLoaded(true); if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{}) },[])\n",
+"  useEffect(()=>{ try { const savedColors=JSON.parse(localStorage.getItem('uroki-subject-colors-v1')||'{}'); setSubjectColors(savedColors); const saved=localStorage.getItem('uroki-schedule-v1'); if(saved){const data=JSON.parse(saved);setSchedule(Object.fromEntries(days.map(d=>[d,(data[d]||[]).map((l:any)=>({...l,color:savedColors[l.subject]||l.color||subjectDefaultColor(l.subject)}))])))} } catch{} setLoaded(true); if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{}) },[])\n",
 "load schedule and subject colors"
 )
 replace_once(
