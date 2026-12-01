@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'uroki-android-source.zip'
+      - '.github/workflows/android-apk.yml'
   workflow_dispatch:
 
 permissions:
