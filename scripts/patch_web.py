@@ -86,10 +86,5 @@ replace_once(
 "<label>Предмет</label><div className=\"subject-catalog\">{subjectPresets.map(p=><button type=\"button\" key={p.name} className=\"small-btn\" onClick={()=>chooseSubject(p.name,p.color)} style={{borderColor:subject===p.name?(subjectColors[p.name]||p.color):undefined,background:subject===p.name?(subjectColors[p.name]||p.color)+'30':undefined}}><span style={{display:'inline-block',width:9,height:9,borderRadius:20,background:subjectColors[p.name]||p.color}}/>{p.name}</button>)}</div><label>Свой предмет<input value={subject} onChange={e=>{setSubject(e.target.value);setColor(subjectColors[e.target.value]||subjectDefaultColor(e.target.value))}} placeholder=\"Введи название своего предмета\" autoFocus/></label>",
 "catalog in add lesson dialog"
 )
-replace_once(
-".palette{",
-".subject-catalog{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 14px}.subject-catalog .small-btn{padding:7px 9px;font-size:12px}.palette{",
-"catalog styling"
-)
 page.write_text(source, encoding="utf-8")
 print("Patched app: subject catalog, stable subject colors, custom color persistence and same-subject color propagation.")
