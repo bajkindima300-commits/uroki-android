@@ -5,7 +5,8 @@ root = Path("app-src/android/app/src/main")
 java_src = Path("android-widget/src/main/java/com/bajkindima/uroki")
 java_dst = root / "java/com/bajkindima/uroki"
 java_dst.mkdir(parents=True, exist_ok=True)
-for name in ("MainActivity.java", "ScheduleWidgetPlugin.java", "UrokiWidgetProvider.java", "UrokiWidgetConfigActivity.java"):
+for name in ("MainActivity.java", "ScheduleWidgetPlugin.java", "UrokiWidgetProvider.java", "UrokiWidgetConfigActivity.java",
+             "NotificationScheduler.java", "ScheduleNotificationsPlugin.java", "UrokiNotificationReceiver.java"):
     shutil.copy2(java_src / name, java_dst / name)
 
 for rel in ("res/layout/uroki_widget.xml", "res/xml/uroki_widget_info.xml", "res/drawable/widget_lesson_bg.xml"):
@@ -15,6 +16,16 @@ for rel in ("res/layout/uroki_widget.xml", "res/xml/uroki_widget_info.xml", "res
 
 manifest = root / "AndroidManifest.xml"
 xml = manifest.read_text(encoding="utf-8")
+permissions = [
+    '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
+    '    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />',
+    '    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />'
+]
+for permission in permissions:
+    marker = permission.split('"')[1]
+    if marker not in xml:
+        xml = xml.replace("<application", permission + "\n    <application", 1)
+
 receiver = """
         <receiver
             android:name=".UrokiWidgetProvider"
@@ -34,9 +45,21 @@ config_activity = """
             android:exported="true"
             android:label="Оформление виджета" />
 """
+notification_receiver = """
+        <receiver
+            android:name=".UrokiNotificationReceiver"
+            android:enabled="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+"""
 if "UrokiWidgetConfigActivity" not in xml:
     xml = xml.replace("</application>", config_activity + "\n    </application>")
 if "UrokiWidgetProvider" not in xml:
     xml = xml.replace("</application>", receiver + "\n    </application>")
+if "UrokiNotificationReceiver" not in xml:
+    xml = xml.replace("</application>", notification_receiver + "\n    </application>")
 manifest.write_text(xml, encoding="utf-8")
-print("Injected customizable lesson widget with themes, wallpaper, transparency and corner radius.")
+print("Injected widget and configurable Android notifications with boot rescheduling.")
