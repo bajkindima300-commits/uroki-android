@@ -3,12 +3,10 @@ package com.bajkindima.uroki;
 import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
-import android.provider.DocumentsContract;
-import android.content.ContentResolver;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
-import com.getcapacitor.ActivityResult;
+import androidx.activity.result.ActivityResult;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
