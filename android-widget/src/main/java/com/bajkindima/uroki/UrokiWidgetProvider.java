@@ -77,8 +77,8 @@ public class UrokiWidgetProvider extends AppWidgetProvider {
         android.graphics.Path clip=new android.graphics.Path();
         clip.addRoundRect(new android.graphics.RectF(0,0,w,h),Math.max(0,radius)*2f,Math.max(0,radius)*2f,android.graphics.Path.Direction.CW);
         canvas.clipPath(clip);
+        int layer=canvas.saveLayerAlpha(0,0,w,h,Math.max(0,Math.min(100,opacity))*255/100);
         android.graphics.Paint p=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        p.setAlpha(Math.max(0,Math.min(100,opacity))*255/100);
         p.setShader(new android.graphics.LinearGradient(0,0,w,h, new int[]{Color.rgb(40,25,75),Color.rgb(151,57,111),Color.rgb(246,126,126)},null,android.graphics.Shader.TileMode.CLAMP));
         canvas.drawRect(0,0,w,h,p);p.setShader(null);
         p.setColor(Color.argb(150,255,190,183));canvas.drawCircle(555,125,66,p);
@@ -95,6 +95,7 @@ public class UrokiWidgetProvider extends AppWidgetProvider {
         android.graphics.Path palm=new android.graphics.Path();palm.moveTo(90,420);palm.quadTo(80,320,112,245);palm.quadTo(126,210,151,195);canvas.drawPath(palm,p);
         for(int i=0;i<6;i++){android.graphics.Path leaf=new android.graphics.Path();leaf.moveTo(151,195);leaf.quadTo(105+i*17,150-i*3,45+i*32,165+i*4);canvas.drawPath(leaf,p);}
         p.setStyle(android.graphics.Paint.Style.FILL);p.setColor(Color.argb(180,35,25,65));canvas.drawRect(0,405,w,h,p);
+        canvas.restoreToCount(layer);
         return out;
     }
     private static Bitmap decodeWallpaper(Context context, Uri uri, int reqWidth, int reqHeight) throws Exception {
