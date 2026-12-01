@@ -154,5 +154,27 @@ replace_once(
 "limit imported file size and handle read errors"
 )
 
+
+replace_once(
+"    result[currentDay].push({",
+"    if (result[currentDay].length >= 30 || Object.values(result).reduce((n,a)=>n+a.length,0) >= 120) continue\n    result[currentDay].push({",
+"cap lessons parsed from Eljur HTML"
+)
+replace_once(
+"  function importText(){const parsed=parseSchedule(raw);const count=Object.values(parsed).reduce((n,a)=>n+a.length,0);if(!count){setPreview(null);setNotice('Не удалось распознать расписание. Загрузи сохранённую страницу ЭлЖур в формате MHT/MHTML или HTML.');return}setPreview(parsed)}",
+"  function importText(){if(raw.length>5*1024*1024){setPreview(null);setNotice('Текст слишком большой. Максимальный размер — 5 МБ.');return}const parsed=parseSchedule(raw);const count=Object.values(parsed).reduce((n,a)=>n+a.length,0);if(!count){setPreview(null);setNotice('Не удалось распознать расписание. Загрузи сохранённую страницу ЭлЖур в формате MHT/MHTML или HTML.');return}setPreview(parsed)}",
+"limit pasted import size"
+)
+replace_once(
+"    for (const key of Object.keys(source)) {",
+"    if (!source || typeof source !== 'object') return result\n    let totalImported=0\n    for (const key of Object.keys(source)) {",
+"validate imported schedule object"
+)
+replace_once(
+"      result[day]=source[key].map((x:any,i:number)=>({id:uid(),subject:String(x.subject||x.title||x.name||'Урок'),room:String(x.room||x.cabinet||''),start:parseTime(String(x.start||x.time||'')),end:parseTime(String(x.end||'')),color:x.color||subjectDefaultColor(String(x.subject||x.title||x.name||'Урок'))}))",
+"      const items=source[key].slice(0,Math.min(30,120-totalImported));totalImported+=items.length\n      result[day]=items.map((x:any)=>{const name=String(x?.subject||x?.title||x?.name||'Урок').slice(0,120);const importedColor=String(x?.color||'');return {id:uid(),subject:name,room:String(x?.room||x?.cabinet||'').slice(0,40),start:parseTime(String(x?.start||x?.time||'')),end:parseTime(String(x?.end||'')),color:/^#[0-9a-f]{6}$/i.test(importedColor)?importedColor:subjectDefaultColor(name)}})",
+"bound and sanitize JSON imports"
+)
+
 page.write_text(source, encoding="utf-8")
 print("Patched app: subject catalog, stable subject colors, custom color persistence and same-subject color propagation.")
