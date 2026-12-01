@@ -57,6 +57,14 @@ jobs:
         working-directory: app-src
         run: npm install --no-audit --no-fund
 
+      - name: TypeScript validation
+        working-directory: app-src
+        run: npx tsc --noEmit
+
+      - name: Audit JavaScript dependencies
+        working-directory: app-src
+        run: npm audit --audit-level=high
+
       - name: Build static web app
         working-directory: app-src
         run: npm run build
