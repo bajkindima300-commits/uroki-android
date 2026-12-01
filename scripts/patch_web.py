@@ -91,35 +91,35 @@ replace_once(
 "catalog in add lesson dialog"
 )
 
-# Homework, richer backups and per-subject weekly statistics.
+# Backup metadata and per-subject weekly statistics.
 replace_once(
 "type Lesson = { id: string; subject: string; room: string; start: string; end: string; color: string }",
-"type Lesson = { id: string; subject: string; room: string; start: string; end: string; color: string; homework?: string }",
+"type Lesson = { id: string; subject: string; room: string; start: string; end: string; color: string }",
 "homework model"
 )
 replace_once(
 "const [subject,setSubject]=useState(''); const [room,setRoom]=useState(''); const [start,setStart]=useState('08:30'); const [end,setEnd]=useState('09:10'); const [color,setColor]=useState(palette[0]); const [subjectColors,setSubjectColors]=useState<Record<string,string>>({})",
-"const [subject,setSubject]=useState(''); const [room,setRoom]=useState(''); const [start,setStart]=useState('08:30'); const [end,setEnd]=useState('09:10'); const [color,setColor]=useState(palette[0]); const [subjectColors,setSubjectColors]=useState<Record<string,string>>({}); const [homework,setHomework]=useState('')",
+"const [subject,setSubject]=useState(''); const [room,setRoom]=useState(''); const [start,setStart]=useState('08:30'); const [end,setEnd]=useState('09:10'); const [color,setColor]=useState(palette[0]); const [subjectColors,setSubjectColors]=useState<Record<string,string>>({})",
 "homework state"
 )
 replace_once(
 "function openAdd(){setEditing(null);setSubject('');setRoom('');setStart('08:30');setEnd('09:10');setColor(palette[0]);setModal(true)}",
-"function openAdd(){setEditing(null);setSubject('');setRoom('');setStart('08:30');setEnd('09:10');setColor(palette[0]);setHomework('');setModal(true)}",
+"function openAdd(){setEditing(null);setSubject('');setRoom('');setStart('08:30');setEnd('09:10');setColor(palette[0]);setModal(true)}",
 "clear homework on new lesson"
 )
 replace_once(
 "function openEdit(l:Lesson){setEditing(l);setSubject(l.subject);setRoom(l.room);setStart(l.start);setEnd(l.end);setColor(l.color);setModal(true)}",
-"function openEdit(l:Lesson){setEditing(l);setSubject(l.subject);setRoom(l.room);setStart(l.start);setEnd(l.end);setColor(l.color);setHomework(l.homework||'');setModal(true)}",
+"function openEdit(l:Lesson){setEditing(l);setSubject(l.subject);setRoom(l.room);setStart(l.start);setEnd(l.end);setColor(l.color);setModal(true)}",
 "edit homework"
 )
 replace_once(
 "const item={id:editing?.id||uid(),subject:name,room:room.trim(),start,end,color:chosenColor};",
-"const item={id:editing?.id||uid(),subject:name,room:room.trim(),start,end,color:chosenColor,homework:homework.trim()};",
+"const item={id:editing?.id||uid(),subject:name,room:room.trim(),start,end,color:chosenColor};",
 "save homework"
 )
 replace_once(
 "color:subjectDefaultColor(String(x.subject||x.title||x.name||'Урок'))",
-"color:x.color||subjectDefaultColor(String(x.subject||x.title||x.name||'Урок')),homework:String(x.homework||'')",
+"color:x.color||subjectDefaultColor(String(x.subject||x.title||x.name||'Урок'))",
 "preserve imported homework and colors"
 )
 replace_once(
@@ -129,7 +129,7 @@ replace_once(
 )
 replace_once(
 "<label>Кабинет<input value={room} onChange={e=>setRoom(e.target.value)} placeholder=\"Например, 215\"/></label>",
-"<label>Кабинет<input value={room} onChange={e=>setRoom(e.target.value)} placeholder=\"Например, 215\"/></label><label>Домашнее задание<textarea value={homework} onChange={e=>setHomework(e.target.value)} placeholder=\"Что нужно сделать к следующему уроку…\" rows={3}/></label>",
+"<label>Кабинет<input value={room} onChange={e=>setRoom(e.target.value)} placeholder=\"Например, 215\"/></label>",
 "homework editor"
 )
 replace_once(
