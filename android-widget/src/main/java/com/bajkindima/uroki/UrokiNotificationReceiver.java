@@ -31,8 +31,13 @@ public class UrokiNotificationReceiver extends BroadcastReceiver {
         String body = intent.getStringExtra("body");
         int id = intent.getIntExtra("notification_id", 1);
         if (title == null || body == null) return;
+        postNotification(context, title, body, id);
+        NotificationScheduler.scheduleAll(context);
+    }
+
+    public static void postNotification(Context context, String title, String body, int id) {
         if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            NotificationScheduler.scheduleAll(context);
+            Log.w(TAG, "Notification permission is not granted");
             return;
         }
         NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
@@ -54,6 +59,5 @@ public class UrokiNotificationReceiver extends BroadcastReceiver {
         manager.notify(id, builder.build());
         int active = Build.VERSION.SDK_INT >= 23 ? manager.getActiveNotifications().length : -1;
         Log.i(TAG, "Posted notification id=" + id + " active=" + active);
-        NotificationScheduler.scheduleAll(context);
     }
 }
