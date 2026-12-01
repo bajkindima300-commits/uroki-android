@@ -105,7 +105,6 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash scripts/emulator-smoke-test.sh
       - name: Build signed release APK
-        if: ${{ env.KEYSTORE_BASE64 != '' && env.KEYSTORE_PASSWORD != '' && env.KEY_ALIAS != '' && env.KEY_PASSWORD != '' }}
         working-directory: app-src/android
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -118,6 +117,10 @@ jobs:
           UROKI_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -euo pipefail
+          if [[ -z "$KEYSTORE_BASE64" || -z "$KEYSTORE_PASSWORD" || -z "$KEY_ALIAS" || -z "$KEY_PASSWORD" ]]; then
+            echo "Signing secrets are not configured; skipping release build."
+            exit 0
+          fi
           echo "$KEYSTORE_BASE64" | base64 --decode > "$UROKI_KEYSTORE_PATH"
           python3 ../../scripts/configure_release_signing.py
           ./gradlew --no-daemon assembleRelease
@@ -126,10 +129,8 @@ jobs:
           rm -f "$UROKI_KEYSTORE_PATH"
 
       - name: Upload signed release APK
-        if: success() && env.KEYSTORE_BASE64 != ''
+        if: success() && hashFiles('app-src/android/app/build/outputs/apk/release/app-release.apk') != ''
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         with:
           name: uroki-release-apk
           path: app-src/android/app/build/outputs/apk/release/app-release.apk
