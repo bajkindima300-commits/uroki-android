@@ -29,8 +29,13 @@ replace_once(
 )
 
 replace_once(
-"     {settingsOpen&&<div className=\"settings-panel\"><b>Настройки расписания</b><p>Данные хранятся на этом устройстве в браузере.</p><div className=\"setting-row\"><span>Экспортировать резервную копию</span><button className=\"small-btn\" onClick={exportJson}>Экспорт JSON</button></div><div className=\"setting-row\"><span>Очистить расписание</span><button className=\"small-btn danger\" onClick={reset}>Сбросить</button></div></div>}\n",
-"     {settingsOpen&&<div className=\"settings-panel\"><b>Настройки расписания</b><p>Расписание хранится на этом устройстве. Для Android-виджета выбери фотографию.</p><div className=\"setting-row\"><span>Фотография виджета</span><button className=\"small-btn\" onClick={()=>photoRef.current?.click()}>Выбрать фото</button><input ref={photoRef} type=\"file\" accept=\"image/*\" hidden onChange={photoChosen}/></div><div className=\"setting-row\"><span>Экспортировать резервную копию</span><button className=\"small-btn\" onClick={exportJson}>Экспорт JSON</button></div><div className=\"setting-row\"><span>Очистить расписание</span><button className=\"small-btn danger\" onClick={reset}>Сбросить</button></div></div>}\n",
+"Данные хранятся на этом устройстве в браузере.",
+"Расписание хранится на этом устройстве. Для Android-виджета выбери фотографию.",
+"settings description"
+)
+replace_once(
+"<div className=\"setting-row\"><span>Экспортировать резервную копию</span>",
+"<div className=\"setting-row\"><span>Фотография виджета</span><button className=\"small-btn\" onClick={()=>photoRef.current?.click()}>Выбрать фото</button><input ref={photoRef} type=\"file\" accept=\"image/*\" hidden onChange={photoChosen}/></div><div className=\"setting-row\"><span>Экспортировать резервную копию</span>",
 "widget photo setting"
 )
 
