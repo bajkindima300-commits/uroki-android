@@ -39,7 +39,7 @@ replace_once(
 
 replace_once(
 "const palette = ['#7c6cf2','#e58b45','#36a58a','#d66b91','#4f91d5','#b18a43','#7e8795','#a16bd1','#d16a55','#559b72']\n",
-"const palette = ['#7c6cf2','#e58b45','#36a58a','#d66b91','#4f91d5','#b18a43','#7e8795','#a16bd1','#d16a55','#559b72']\nconst subjectPresets = [{name:'Алгебра',color:'#e85b45'},{name:'Геометрия',color:'#d97745'},{name:'Русский язык',color:'#9b70df'},{name:'Литература',color:'#b16bd1'},{name:'Английский язык',color:'#4f91d5'},{name:'История',color:'#b18a43'},{name:'Обществознание',color:'#c18a48'},{name:'География',color:'#36a58a'},{name:'Биология',color:'#559b72'},{name:'Химия',color:'#25a58a'},{name:'Физика',color:'#4f91d5'},{name:'Информатика',color:'#5577d5'},{name:'Физкультура',color:'#d66b55'},{name:'Музыка',color:'#d66b91'},{name:'ИЗО',color:'#a16bd1'},{name:'Технология',color:'#7e8795'},{name:'Разговоры о важном',color:'#7c6cf2'}]\nfunction subjectDefaultColor(subject:string){const s=subject.toLocaleLowerCase('ru').replace(/ё/g,'е');const preset=subjectPresets.find(p=>p.name.toLocaleLowerCase('ru')===s);if(preset)return preset.color;let hash=0;for(let i=0;i<s.length;i++)hash=(hash*31+s.charCodeAt(i))|0;return 'hsl('+(Math.abs(hash)%360)+' 62% 55%)'}\n",
+"const palette = ['#7c6cf2','#e58b45','#36a58a','#d66b91','#4f91d5','#b18a43','#7e8795','#a16bd1','#d16a55','#559b72']\nconst subjectPresets = [{name:'Алгебра',color:'#e85b45'},{name:'Геометрия',color:'#d97745'},{name:'Русский язык',color:'#9b70df'},{name:'Литература',color:'#b16bd1'},{name:'Английский язык',color:'#4f91d5'},{name:'История',color:'#b18a43'},{name:'Обществознание',color:'#c18a48'},{name:'География',color:'#36a58a'},{name:'Биология',color:'#559b72'},{name:'Химия',color:'#25a58a'},{name:'Физика',color:'#4f91d5'},{name:'Информатика',color:'#5577d5'},{name:'Физкультура',color:'#d66b55'},{name:'Музыка',color:'#d66b91'},{name:'ИЗО',color:'#a16bd1'},{name:'Технология',color:'#7e8795'},{name:'Разговоры о важном',color:'#7c6cf2'}]\nfunction subjectDefaultColor(subject:string){const s=subject.toLocaleLowerCase('ru').replace(/ё/g,'е');const preset=subjectPresets.find(p=>p.name.toLocaleLowerCase('ru')===s);if(preset)return preset.color;let hash=0;for(let i=0;i<s.length;i++)hash=(hash*31+s.charCodeAt(i))|0;return palette[Math.abs(hash)%palette.length]}\n",
 "subject catalog and stable subject color"
 )
 replace_once(
@@ -49,7 +49,7 @@ replace_once(
 )
 replace_once(
 "  useEffect(()=>{ try { const saved=localStorage.getItem('uroki-schedule-v1'); if(saved) setSchedule(JSON.parse(saved)) } catch{} setLoaded(true); if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{}) },[])\n",
-"  useEffect(()=>{ try { const savedColors=JSON.parse(localStorage.getItem('uroki-subject-colors-v1')||'{}'); setSubjectColors(savedColors); const saved=localStorage.getItem('uroki-schedule-v1'); if(saved){const data=JSON.parse(saved);setSchedule(Object.fromEntries(days.map(d=>[d,(data[d]||[]).map((l:any)=>({...l,color:savedColors[l.subject]||l.color||subjectDefaultColor(l.subject)}))])))} } catch{} setLoaded(true); if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{}) },[])\n",
+"  useEffect(()=>{ try { const savedColors=JSON.parse(localStorage.getItem('uroki-subject-colors-v1')||'{}'); setSubjectColors(savedColors); const saved=localStorage.getItem('uroki-schedule-v1'); if(saved){const data=JSON.parse(saved);setSchedule(Object.fromEntries(days.map(d=>[d,(data[d]||[]).map((l:any)=>({...l,color:savedColors[l.subject]||subjectDefaultColor(l.subject)}))])))} } catch{} setLoaded(true); if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{}) },[])\n",
 "load schedule and subject colors"
 )
 replace_once(
@@ -63,8 +63,7 @@ replace_once(
 "subject selection handler"
 )
 replace_once(
-"  function saveLesson(){ if(!subject.trim()) return; const item={id:editing?.id||uid(),subject:subject.trim(),room:room.trim(),start,end,color}; setSchedule(s=>({...s,[day]:editing?s[day].map(x=>x.id===editing.id?item:x):[...s[day],item]}));setModal(false) }\n",
-"  function saveLesson(){ if(!subject.trim()) return; const name=subject.trim(); const chosenColor=color||subjectColors[name]||subjectDefaultColor(name); const item={id:editing?.id||uid(),subject:name,room:room.trim(),start,end,color:chosenColor}; setSubjectColors(s=>({...s,[name]:chosenColor})); setSchedule(s=>Object.fromEntries(days.map(d=>[d,(s[d]||[]).map(x=>x.subject===name?{...x,color:chosenColor}:x)]).concat([[day,editing?(s[day]||[]).map(x=>x.id===editing.id?item:x):[...(s[day]||[]),item]])));setModal(false) }\n",
+"  function saveLesson(){ if(!subject.trim()) return; const name=subject.trim(); const chosenColor=color||subjectColors[name]||subjectDefaultColor(name); const item={id:editing?.id||uid(),subject:name,room:room.trim(),start,end,color:chosenColor}; setSubjectColors(s=>({...s,[name]:chosenColor})); setSchedule(s=>{const next:any={...s}; for(const d of days) next[d]=(s[d]||[]).map(x=>x.subject===name?{...x,color:chosenColor}:x); if(editing) next[day]=(next[day]||[]).map((x:any)=>x.id===editing.id?item:x); else next[day]=[...(next[day]||[]),item]; return next});setModal(false) }",
 "save lesson and apply color to all same-subject lessons"
 )
 replace_once(
@@ -79,7 +78,7 @@ replace_once(
 )
 replace_once(
 "color:x.color||palette[i%palette.length]",
-"color:x.color||subjectDefaultColor(String(x.subject||x.title||x.name||'Урок'))",
+"color:subjectDefaultColor(String(x.subject||x.title||x.name||'Урок'))",
 "JSON import subject color"
 )
 replace_once(
