@@ -47,7 +47,7 @@ public class UrokiWidgetProvider extends AppWidgetProvider {
         if(chosen==null){v.setTextViewText(R.id.widget_day,"СЛЕДУЮЩИЙ УРОК");v.setTextViewText(R.id.widget_day_badge,"");v.setTextViewText(R.id.widget_subject,"Уроки пока не добавлены");v.setTextViewText(R.id.widget_time,"Добавь расписание в приложении");v.setTextViewText(R.id.widget_next,"Виджет обновится автоматически");v.setViewVisibility(R.id.widget_countdown,android.view.View.GONE);}
         else{
             v.setTextViewText(R.id.widget_day,current?"СЕЙЧАС ИДЁТ УРОК":"СЛЕДУЮЩИЙ УРОК");v.setTextViewText(R.id.widget_day_badge,offsetChosen==0?"Сегодня":offsetChosen==1?"Завтра":"Через "+offsetChosen+" дн.");
-            v.setTextViewText(R.id.widget_subject,chosen.subject);v.setTextViewText(R.id.widget_time",chosen.start+" – "+chosen.end+"  ·  "+num+"-й урок");
+            v.setTextViewText(R.id.widget_subject,chosen.subject);v.setTextViewText(R.id.widget_time,chosen.start+" – "+chosen.end+"  ·  "+num+"-й урок");
             StringBuilder n=new StringBuilder();for(int i=0;i<Math.min(3,later.size());i++){if(i>0)n.append(", ");n.append(later.get(i).subject);if(!later.get(i).start.isEmpty())n.append(" ").append(later.get(i).start);}
             v.setTextViewText(R.id.widget_next,n.length()==0?"Открой приложение для всего расписания":"Дальше: "+n);
             try{String clock=current?chosen.end:chosen.start;Calendar target=(Calendar)now.clone();target.set(Calendar.HOUR_OF_DAY,Integer.parseInt(clock.substring(0,2)));target.set(Calendar.MINUTE,Integer.parseInt(clock.substring(3,5)));target.set(Calendar.SECOND,0);target.set(Calendar.MILLISECOND,0);long rem=target.getTimeInMillis()-now.getTimeInMillis();if(rem>0){v.setChronometer(R.id.widget_countdown,SystemClock.elapsedRealtime()+rem,current?"До конца: %s":"До начала: %s",true);v.setChronometerCountDown(R.id.widget_countdown,true);v.setViewVisibility(R.id.widget_countdown,android.view.View.VISIBLE);}else v.setViewVisibility(R.id.widget_countdown,android.view.View.GONE);}catch(Exception e){v.setViewVisibility(R.id.widget_countdown,android.view.View.GONE);}
@@ -55,19 +55,24 @@ public class UrokiWidgetProvider extends AppWidgetProvider {
         int count=lessonsFor(schedule,DAYS[today]).size(),week=0;for(String d:DAYS)week+=lessonsFor(schedule,d).size();v.setTextViewText(R.id.widget_stats,"Сегодня: "+count+" уроков   ·   За неделю: "+week);
         android.content.SharedPreferences p=c.getSharedPreferences("uroki_widget",Context.MODE_PRIVATE);
         String[] themes={"#7C6CF2","#172033","#F2F4F8","#168B86","#D65D83"};int theme=p.getInt("widget_theme",0);int base=Color.parseColor(themes[Math.max(0,Math.min(themes.length-1,theme))]);int opacity=p.getInt("widget_opacity",92);int radius=p.getInt("widget_radius",24);
-        GradientDrawable bg=new GradientDrawable();bg.setColor(Color.argb(Math.max(0,Math.min(100,opacity))*255/100,Color.red(base),Color.green(base),Color.blue(base)));bg.setCornerRadius(radius*c.getResources().getDisplayMetrics().density);v.setInt(R.id.widget_lesson_card,"setBackgroundColor",Color.TRANSPARENT);v.setInt(R.id.widget_lesson_card,"setBackgroundResource",0);v.setViewVisibility(R.id.widget_wallpaper,android.view.View.GONE);v.setInt(R.id.widget_content,"setBackgroundColor",Color.TRANSPARENT);
+        String photo=p.getString("photo_uri",null); Bitmap photoBitmap=null;
+        if(photo!=null){try(InputStream in=c.getContentResolver().openInputStream(Uri.parse(photo))){photoBitmap=BitmapFactory.decodeStream(in);}catch(Exception ignored){}}
+        Bitmap background=makeRoundedBackground(base,opacity,radius,photoBitmap);
+        v.setImageViewBitmap(R.id.widget_wallpaper,background);
+        v.setViewVisibility(R.id.widget_wallpaper,android.view.View.VISIBLE);
         v.setInt(R.id.widget_lesson_card,"setBackgroundColor",Color.TRANSPARENT);
-        v.setInt(R.id.widget_lesson_card,"setBackgroundTintList",Color.TRANSPARENT);
-        v.setInt(R.id.widget_content,"setBackgroundColor",Color.TRANSPARENT);
-        v.setInt(R.id.widget_lesson_card,"setBackground",0);
-        v.setInt(R.id.widget_lesson_card,"setBackgroundColor",Color.TRANSPARENT);
-        v.setInt(R.id.widget_lesson_card,"setClipToOutline",1);
-        v.setInt(R.id.widget_lesson_card,"setBackgroundColor",Color.TRANSPARENT);
-        // Background drawable is applied as a resource-compatible rounded shape via a generated bitmap-free color layer.
-        v.setInt(R.id.widget_lesson_card,"setBackgroundColor",Color.argb(Math.max(0,Math.min(100,opacity))*255/100,Color.red(base),Color.green(base),Color.blue(base)));
-        String photo=p.getString("photo_uri",null);if(photo!=null){try(InputStream in=c.getContentResolver().openInputStream(Uri.parse(photo))){Bitmap b=BitmapFactory.decodeStream(in);if(b!=null){v.setImageViewBitmap(R.id.widget_wallpaper,b);v.setViewVisibility(R.id.widget_wallpaper,android.view.View.VISIBLE);}}catch(Exception ignored){}}
         Intent cfg=new Intent(c,UrokiWidgetConfigActivity.class);cfg.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id);cfg.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);int flags=PendingIntent.FLAG_UPDATE_CURRENT|(android.os.Build.VERSION.SDK_INT>=23?PendingIntent.FLAG_IMMUTABLE:0);v.setOnClickPendingIntent(R.id.widget_settings,PendingIntent.getActivity(c,id,cfg,flags));
         manager.updateAppWidget(id,v);
+    }
+    private static Bitmap makeRoundedBackground(int color,int opacity,int radius,Bitmap photo){
+        int w=720,h=420;Bitmap out=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas canvas=new android.graphics.Canvas(out);
+        android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        paint.setAlpha(Math.max(0,Math.min(100,opacity))*255/100);
+        android.graphics.RectF rect=new android.graphics.RectF(0,0,w,h);
+        if(photo!=null){android.graphics.BitmapShader shader=new android.graphics.BitmapShader(photo,android.graphics.Shader.TileMode.CLAMP,android.graphics.Shader.TileMode.CLAMP);android.graphics.Matrix matrix=new android.graphics.Matrix();float scale=Math.max((float)w/photo.getWidth(),(float)h/photo.getHeight());matrix.setScale(scale,scale);matrix.postTranslate((w-photo.getWidth()*scale)/2f,(h-photo.getHeight()*scale)/2f);shader.setLocalMatrix(matrix);paint.setShader(shader);}else{paint.setColor(color);}
+        canvas.drawRoundRect(rect,Math.max(0,radius)*2f,Math.max(0,radius)*2f,paint);
+        return out;
     }
     private static JSONObject readSchedule(Context c){String s=c.getSharedPreferences("uroki_widget",Context.MODE_PRIVATE).getString("schedule","{}");try{JSONObject d=new JSONObject(s);JSONObject x=d.optJSONObject("schedule");return x==null?d:x;}catch(Exception e){return new JSONObject();}}
     private static ArrayList<Lesson> lessonsFor(JSONObject s,String day){ArrayList<Lesson> a=new ArrayList<>();JSONArray ar=s.optJSONArray(day);if(ar!=null)for(int i=0;i<ar.length();i++){JSONObject o=ar.optJSONObject(i);if(o!=null)a.add(new Lesson(o));}return a;}
