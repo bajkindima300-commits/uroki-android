@@ -63,6 +63,7 @@ replace_once(
 "subject selection handler"
 )
 replace_once(
+"  function saveLesson(){ if(!subject.trim()) return; const item={id:editing?.id||uid(),subject:subject.trim(),room:room.trim(),start,end,color}; setSchedule(s=>({...s,[day]:editing?s[day].map(x=>x.id===editing.id?item:x):[...s[day],item]}));setModal(false) }\\n",
 "  function saveLesson(){ if(!subject.trim()) return; const name=subject.trim(); const chosenColor=color||subjectColors[name]||subjectDefaultColor(name); const item={id:editing?.id||uid(),subject:name,room:room.trim(),start,end,color:chosenColor}; setSubjectColors(s=>({...s,[name]:chosenColor})); setSchedule(s=>{const next:any={...s}; for(const d of days) next[d]=(s[d]||[]).map(x=>x.subject===name?{...x,color:chosenColor}:x); if(editing) next[day]=(next[day]||[]).map((x:any)=>x.id===editing.id?item:x); else next[day]=[...(next[day]||[]),item]; return next});setModal(false) }",
 "save lesson and apply color to all same-subject lessons"
 )
