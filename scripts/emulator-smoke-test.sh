@@ -21,12 +21,51 @@ if grep -A12 "FATAL EXCEPTION" emulator-logcat.txt | grep -q "Process: $PACKAGE"
   exit 1
 fi
 
+# Open widget appearance settings and verify all primary controls are present.
 adb shell am start -W -n "$PACKAGE/com.bajkindima.uroki.UrokiWidgetConfigActivity" --ei appWidgetId 1
 sleep 3
 adb shell uiautomator dump /sdcard/window.xml
 adb pull /sdcard/window.xml widget-config.xml
 grep -q "Оформление виджета" widget-config.xml
 grep -qi "Сохранить оформление" widget-config.xml
+grep -qi "Прозрачность" widget-config.xml
+grep -qi "Скругление" widget-config.xml
+grep -qi "Выбрать фотографию на фон" widget-config.xml
 
-adb shell input keyevent 4
-echo "Emulator smoke tests passed."
+# Scroll to the bottom, locate the actual save button by its UI text and tap it.
+adb shell input swipe 500 1500 500 450 450
+sleep 1
+adb shell uiautomator dump /sdcard/window.xml
+adb pull /sdcard/window.xml widget-config.xml
+read -r X Y < <(python3 - <<'PY'
+import re
+import xml.etree.ElementTree as ET
+root=ET.parse("widget-config.xml").getroot()
+for node in root.iter("node"):
+    if "сохранить оформление" in node.attrib.get("text","").lower():
+        m=re.match(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]",node.attrib.get("bounds",""))
+        if m:
+            x1,y1,x2,y2=map(int,m.groups())
+            print((x1+x2)//2,(y1+y2)//2)
+            break
+else:
+    raise SystemExit("Save button not found in visible UI hierarchy")
+PY
+)
+adb shell input tap "$X" "$Y"
+sleep 2
+
+# Verify that the Save action persisted the selected appearance values.
+adb shell run-as "$PACKAGE" cat shared_prefs/uroki_widget.xml > widget-preferences.xml
+grep -q 'name="widget_theme"' widget-preferences.xml
+grep -q 'name="widget_opacity"' widget-preferences.xml
+grep -q 'name="widget_radius"' widget-preferences.xml
+adb shell pidof "$PACKAGE"
+
+adb logcat -d -v threadtime > emulator-logcat.txt
+if grep -A12 "FATAL EXCEPTION" emulator-logcat.txt | grep -q "Process: $PACKAGE"; then
+  echo "Application crashed during widget appearance save"
+  exit 1
+fi
+
+echo "Emulator smoke tests passed, including widget appearance save."
