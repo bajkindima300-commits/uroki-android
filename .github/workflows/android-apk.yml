@@ -35,7 +35,9 @@ jobs:
           packages: platform-tools
 
       - name: Extract application source
-        run: unzip -o uroki-android-source.zip -d app-src
+        run: |
+          unzip -o uroki-android-source.zip -d app-src
+          sed -i '1i export const dynamic = "force-static";' app-src/app/manifest.ts
 
       - name: Install JavaScript dependencies
         working-directory: app-src
