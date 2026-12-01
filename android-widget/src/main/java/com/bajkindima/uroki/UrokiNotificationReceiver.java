@@ -10,8 +10,10 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
+import android.util.Log;
 
 public class UrokiNotificationReceiver extends BroadcastReceiver {
+    private static final String TAG = "UrokiNotificationReceiver";
     private static final String CHANNEL = "uroki_lessons";
 
     @Override public void onReceive(Context context, Intent intent) {
@@ -50,6 +52,8 @@ public class UrokiNotificationReceiver extends BroadcastReceiver {
             .setAutoCancel(true).setCategory(Notification.CATEGORY_REMINDER);
         if (content != null) builder.setContentIntent(content);
         manager.notify(id, builder.build());
+        int active = Build.VERSION.SDK_INT >= 23 ? manager.getActiveNotifications().length : -1;
+        Log.i(TAG, "Posted notification id=" + id + " active=" + active);
         NotificationScheduler.scheduleAll(context);
     }
 }
