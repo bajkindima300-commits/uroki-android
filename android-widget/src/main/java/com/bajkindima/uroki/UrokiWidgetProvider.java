@@ -4,15 +4,16 @@ import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.graphics.Color;
-import android.util.Base64;
 import android.widget.RemoteViews;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -38,10 +39,11 @@ public class UrokiWidgetProvider extends AppWidgetProvider {
 
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
-        for (int id : ids) updateOne(context, manager, id);
+        updateAll(context);
     }
 
     public static void updateAll(Context context) {
+        refreshWeatherIfNeeded(context);
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         int[] ids = manager.getAppWidgetIds(new ComponentName(context, UrokiWidgetProvider.class));
         for (int id : ids) updateOne(context, manager, id);
@@ -49,7 +51,7 @@ public class UrokiWidgetProvider extends AppWidgetProvider {
 
     private static void updateOne(Context context, AppWidgetManager manager, int id) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.uroki_widget);
-        JSONObject root = readSchedule(context);
+        JSONObject schedule = readSchedule(context);
         Calendar now = Calendar.getInstance();
         int dow = now.get(Calendar.DAY_OF_WEEK);
         boolean sunday = dow == Calendar.SUNDAY;
@@ -62,7 +64,7 @@ public class UrokiWidgetProvider extends AppWidgetProvider {
         int lessonNumber = 0;
         for (int offset = sunday ? 1 : 0; offset < 7 && chosen == null; offset++) {
             int index = (todayIndex + offset) % DAYS.length;
-            ArrayList<Lesson> list = lessonsFor(root, DAYS[index]);
+            ArrayList<Lesson> list = lessonsFor(schedule, DAYS[index]);
             Collections.sort(list, Comparator.comparing(a -> a.start));
             if (list.isEmpty()) continue;
             if (offset == 0) {
@@ -83,39 +85,38 @@ public class UrokiWidgetProvider extends AppWidgetProvider {
         }
 
         if (chosen == null) {
-            views.setTextViewText(R.id.widget_day, "РАСПИСАНИЕ");
+            views.setTextViewText(R.id.widget_day, "СЛЕДУЮЩИЙ УРОК");
+            views.setTextViewText(R.id.widget_day_badge, "");
             views.setTextViewText(R.id.widget_subject, "Уроки пока не добавлены");
             views.setTextViewText(R.id.widget_time, "Добавь расписание в приложении");
             views.setTextViewText(R.id.widget_next, "Виджет обновится автоматически");
         } else {
-            String dayLabel = dayOffset == 0 ? "СЕГОДНЯ" : dayOffset == 1 ? "ЗАВТРА" : "ЧЕРЕЗ " + dayOffset + " ДН.";
-            views.setTextViewText(R.id.widget_day, dayLabel);
+            String badge = dayOffset == 0 ? "Сегодня" : dayOffset == 1 ? "Завтра" : "Через " + dayOffset + " дн.";
+            views.setTextViewText(R.id.widget_day, "СЛЕДУЮЩИЙ УРОК");
+            views.setTextViewText(R.id.widget_day_badge, badge);
             views.setTextViewText(R.id.widget_subject, chosen.subject);
             views.setTextViewText(R.id.widget_time,
                 (chosen.start.isEmpty() ? "--:--" : chosen.start) + " – " +
                 (chosen.end.isEmpty() ? "--:--" : chosen.end) + "  ·  " + lessonNumber + "-й урок");
             StringBuilder next = new StringBuilder();
-            if (!chosen.room.isEmpty()) next.append("Кабинет ").append(chosen.room);
-            int count = Math.min(2, later.size());
+            int count = Math.min(3, later.size());
             for (int i = 0; i < count; i++) {
                 Lesson item = later.get(i);
-                if (next.length() > 0) next.append("  ·  ");
+                if (i > 0) next.append(", ");
                 next.append(item.subject);
                 if (!item.start.isEmpty()) next.append(" ").append(item.start);
             }
             views.setTextViewText(R.id.widget_next,
-                next.length() == 0 ? "Открой приложение для всего расписания" : next.toString());
+                next.length() == 0 ? "Открой приложение для всего расписания" : "Дальше: " + next);
         }
 
-        String photo = context.getSharedPreferences("uroki_widget", Context.MODE_PRIVATE).getString("photo", "");
-        Bitmap bitmap = decodePhoto(photo);
-        if (bitmap != null) {
-            views.setImageViewBitmap(R.id.widget_photo, bitmap);
-            views.setViewVisibility(R.id.widget_photo, android.view.View.VISIBLE);
-        } else {
-            views.setViewVisibility(R.id.widget_photo, android.view.View.GONE);
-            views.setInt(R.id.widget_root, "setBackgroundColor", Color.rgb(38, 27, 55));
-        }
+        Context app = context.getApplicationContext();
+        android.content.SharedPreferences prefs = app.getSharedPreferences("uroki_widget", Context.MODE_PRIVATE);
+        views.setTextViewText(R.id.widget_temp, prefs.getString("weather_temp", "--°"));
+        views.setTextViewText(R.id.widget_city, "⌖ Саров");
+        views.setTextViewText(R.id.widget_weather_icon, prefs.getString("weather_icon", "☁️"));
+        views.setTextViewText(R.id.widget_forecast, prefs.getString("weather_forecast", "Погода обновляется"));
+        views.setInt(R.id.widget_root, "setBackgroundColor", Color.TRANSPARENT);
         manager.updateAppWidget(id, views);
     }
 
@@ -142,21 +143,69 @@ public class UrokiWidgetProvider extends AppWidgetProvider {
         return result;
     }
 
-    private static Bitmap decodePhoto(String dataUrl) {
-        try {
-            int comma = dataUrl.indexOf(',');
-            if (comma >= 0) dataUrl = dataUrl.substring(comma + 1);
-            if (dataUrl.isEmpty()) return null;
-            byte[] bytes = Base64.decode(dataUrl, Base64.DEFAULT);
-            Bitmap source = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
-            if (source == null) return null;
-            int width = Math.min(1000, source.getWidth());
-            int height = Math.max(1, (int) (source.getHeight() * (width / (float) source.getWidth())));
-            Bitmap scaled = Bitmap.createScaledBitmap(source, width, height, true);
-            if (scaled != source) source.recycle();
-            return scaled;
-        } catch (Exception ignored) {
-            return null;
-        }
+    private static void refreshWeatherIfNeeded(Context context) {
+        Context app = context.getApplicationContext();
+        android.content.SharedPreferences prefs = app.getSharedPreferences("uroki_widget", Context.MODE_PRIVATE);
+        long last = prefs.getLong("weather_last_fetch", 0L);
+        if (System.currentTimeMillis() - last < 30L * 60L * 1000L) return;
+        prefs.edit().putLong("weather_last_fetch", System.currentTimeMillis()).apply();
+        new Thread(() -> {
+            HttpURLConnection connection = null;
+            try {
+                URL url = new URL("https://api.open-meteo.com/v1/forecast?latitude=54.9228&longitude=43.3448&current=temperature_2m,weather_code&daily=weather_code&forecast_days=2&timezone=Europe%2FMoscow");
+                connection = (HttpURLConnection) url.openConnection();
+                connection.setConnectTimeout(7000);
+                connection.setReadTimeout(7000);
+                connection.setRequestMethod("GET");
+                try (InputStream input = connection.getInputStream();
+                     ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+                    byte[] buffer = new byte[4096];
+                    int read;
+                    while ((read = input.read(buffer)) != -1) output.write(buffer, 0, read);
+                    JSONObject data = new JSONObject(output.toString("UTF-8"));
+                    JSONObject current = data.optJSONObject("current");
+                    JSONObject daily = data.optJSONObject("daily");
+                    double temperature = current == null ? Double.NaN : current.optDouble("temperature_2m", Double.NaN);
+                    int currentCode = current == null ? -1 : current.optInt("weather_code", -1);
+                    JSONArray codes = daily == null ? null : daily.optJSONArray("weather_code");
+                    int tomorrowCode = codes == null || codes.length() < 2 ? -1 : codes.optInt(1, -1);
+                    String temp = Double.isNaN(temperature) ? "--°" : Math.round(temperature) + "°";
+                    prefs.edit()
+                        .putString("weather_temp", temp)
+                        .putString("weather_icon", iconFor(currentCode))
+                        .putString("weather_forecast", forecastFor(tomorrowCode))
+                        .apply();
+                    updateAllAfterWeather(app);
+                }
+            } catch (Exception ignored) {
+                prefs.edit().putLong("weather_last_fetch", System.currentTimeMillis() - 25L * 60L * 1000L).apply();
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+        }).start();
+    }
+
+    private static void updateAllAfterWeather(Context context) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        int[] ids = manager.getAppWidgetIds(new ComponentName(context, UrokiWidgetProvider.class));
+        for (int id : ids) updateOne(context, manager, id);
+    }
+
+    private static String iconFor(int code) {
+        if (code == 0 || code == 1) return "☀️";
+        if (code == 2 || code == 3 || code == 45 || code == 48) return "☁️";
+        if (code >= 51 && code <= 67 || code >= 80 && code <= 82) return "🌧️";
+        if (code >= 71 && code <= 77 || code == 85 || code == 86) return "❄️";
+        if (code >= 95) return "⛈️";
+        return "☁️";
+    }
+
+    private static String forecastFor(int code) {
+        if (code >= 71 && code <= 77 || code == 85 || code == 86) return "Завтра возможен снег";
+        if (code >= 51 && code <= 67 || code >= 80 && code <= 82) return "Завтра возможен дождь";
+        if (code == 0 || code == 1) return "Завтра будет ясно";
+        if (code == 2 || code == 3) return "Завтра облачно";
+        if (code >= 95) return "Завтра возможна гроза";
+        return "Прогноз на завтра";
     }
 }
