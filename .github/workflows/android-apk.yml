@@ -5,6 +5,8 @@ on:
     paths:
       - 'uroki-android-source.zip'
       - '.github/workflows/android-apk.yml'
+      - 'scripts/**'
+      - 'android-widget/**'
   workflow_dispatch:
 
 permissions:
@@ -38,6 +40,7 @@ jobs:
         run: |
           unzip -o uroki-android-source.zip -d app-src
           sed -i '1i export const dynamic = "force-static";' app-src/app/manifest.ts
+          python3 scripts/patch_web.py
 
       - name: Inspect source before build
         run: |
@@ -64,6 +67,9 @@ jobs:
       - name: Sync Capacitor
         working-directory: app-src
         run: npx cap sync android
+
+      - name: Inject native Android widget
+        run: python3 scripts/inject_android_widget.py
 
       - name: Build debug APK
         working-directory: app-src/android
