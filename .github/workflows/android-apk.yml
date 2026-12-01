@@ -104,6 +104,38 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash scripts/emulator-smoke-test.sh
+      - name: Build signed release APK
+        if: ${{ env.KEYSTORE_BASE64 != '' && env.KEYSTORE_PASSWORD != '' && env.KEY_ALIAS != '' && env.KEY_PASSWORD != '' }}
+        working-directory: app-src/android
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          UROKI_KEYSTORE_PATH: ${{ github.workspace }}/app-src/android/app/uroki-release.jks
+          UROKI_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          UROKI_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          UROKI_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$UROKI_KEYSTORE_PATH"
+          python3 ../../scripts/configure_release_signing.py
+          ./gradlew --no-daemon assembleRelease
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
+          "$APKSIGNER" verify --verbose app/build/outputs/apk/release/app-release.apk
+          rm -f "$UROKI_KEYSTORE_PATH"
+
+      - name: Upload signed release APK
+        if: success() && env.KEYSTORE_BASE64 != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        with:
+          name: uroki-release-apk
+          path: app-src/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: warn
+          retention-days: 30
+
       - name: Upload APK artifact
         if: success()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
