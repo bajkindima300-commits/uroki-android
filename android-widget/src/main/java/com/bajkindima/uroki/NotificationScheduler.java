@@ -148,7 +148,7 @@ final class NotificationScheduler {
             Calendar c = Calendar.getInstance(); c.setTimeInMillis(at);
             int minutes = c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE);
             int a = start[0] * 60 + start[1], b = end[0] * 60 + end[1];
-            return a == b || (a < b ? minutes >= a && minutes < b : minutes >= a || minutes < b);
+            return a != b && (a < b ? minutes >= a && minutes < b : minutes >= a || minutes < b);
         } catch (Exception ignored) { return false; }
     }
 
