@@ -31,7 +31,7 @@ final class NotificationScheduler {
             for (int i = 0; i < oldIds.length(); i++) {
                 int id = oldIds.optInt(i, 0);
                 PendingIntent old = PendingIntent.getBroadcast(app, id,
-                    new Intent(app, UrokiNotificationReceiver.class), PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+                    new Intent(app, UrokiNotificationReceiver.class).setAction("com.bajkindima.uroki.NOTIFY"), PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
                 if (old != null) { manager.cancel(old); old.cancel(); }
             }
             JSONObject settings = new JSONObject(prefs.getString("settings", "{}"));
@@ -71,6 +71,7 @@ final class NotificationScheduler {
                 String firstSubject = ordered.get(0).optString("subject", "урок");
                 if (morningEnabled && morning != null) {
                     Calendar reminder = (Calendar) date.clone();
+                    reminder.add(Calendar.DAY_OF_YEAR, -1);
                     reminder.set(Calendar.HOUR_OF_DAY, morning[0]); reminder.set(Calendar.MINUTE, morning[1]);
                     reminder.set(Calendar.SECOND, 0); reminder.set(Calendar.MILLISECOND, 0);
                     addAlarm(app, manager, ids, reminder.getTimeInMillis(), now,
