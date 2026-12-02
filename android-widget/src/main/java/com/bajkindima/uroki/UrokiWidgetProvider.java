@@ -29,7 +29,22 @@ public class UrokiWidgetProvider extends AppWidgetProvider {
         String subject,start,end,color;
         Lesson(JSONObject item){subject=item.optString("subject","Урок");start=item.optString("start","");end=item.optString("end","");color=item.optString("color","#7c6cf2");}
     }
-    @Override public void onUpdate(Context c,AppWidgetManager m,int[] ids){updateAll(c);}
+    @Override public void onReceive(Context context, Intent intent) {
+        if (intent != null && "com.bajkindima.uroki.WIDGET_REFRESH".equals(intent.getAction())) {
+            updateAll(context);
+            NotificationScheduler.scheduleWidgetUpdates(context);
+            return;
+        }
+        super.onReceive(context, intent);
+    }
+    @Override public void onUpdate(Context c,AppWidgetManager m,int[] ids){
+        updateAll(c);
+        NotificationScheduler.scheduleWidgetUpdates(c);
+    }
+    @Override public void onDisabled(Context context) {
+        super.onDisabled(context);
+        NotificationScheduler.scheduleWidgetUpdates(context);
+    }
     @Override public void onAppWidgetOptionsChanged(Context c,AppWidgetManager m,int id,android.os.Bundle b){updateOne(c,m,id);}
     public static void updateAll(Context c){AppWidgetManager m=AppWidgetManager.getInstance(c);for(int id:m.getAppWidgetIds(new ComponentName(c,UrokiWidgetProvider.class)))updateOne(c,m,id);}
     private static void updateOne(Context c,AppWidgetManager manager,int id){
