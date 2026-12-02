@@ -60,6 +60,7 @@ public class ScheduleWidgetPlugin extends Plugin {
         getContext().getSharedPreferences("uroki_widget", Activity.MODE_PRIVATE)
             .edit().putString("schedule", json).apply();
         UrokiWidgetProvider.updateAll(getContext());
+        NotificationScheduler.scheduleWidgetUpdates(getContext());
         call.resolve();
     }
 
