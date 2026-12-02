@@ -12,6 +12,8 @@ import java.util.Calendar;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.Locale;
 import java.util.TimeZone;
 
@@ -24,6 +26,7 @@ final class NotificationScheduler {
     static void scheduleAll(Context context) {
         try {
             Context app = context.getApplicationContext();
+            scheduleWidgetUpdates(app);
             android.content.SharedPreferences prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
             AlarmManager manager = (AlarmManager) app.getSystemService(Context.ALARM_SERVICE);
             if (manager == null) return;
@@ -136,6 +139,85 @@ final class NotificationScheduler {
             manager.set(AlarmManager.RTC_WAKEUP, triggerAt, pending);
         }
         ids.add(requestCode);
+    }
+
+    // Schedule native widget refreshes exactly at every lesson boundary.
+    // These alarms are independent from the optional notification preferences.
+    static void scheduleWidgetUpdates(Context context) {
+        try {
+            Context app = context.getApplicationContext();
+            android.content.SharedPreferences prefs = app.getSharedPreferences("uroki_widget", Context.MODE_PRIVATE);
+            AlarmManager manager = (AlarmManager) app.getSystemService(Context.ALARM_SERVICE);
+            if (manager == null) return;
+            JSONArray oldIds = new JSONArray(prefs.getString("widget_update_ids", "[]"));
+            for (int i = 0; i < oldIds.length(); i++) {
+                int id = oldIds.optInt(i, 0);
+                PendingIntent old = PendingIntent.getBroadcast(app, id,
+                    new Intent(app, UrokiWidgetProvider.class).setAction("com.bajkindima.uroki.WIDGET_REFRESH"),
+                    PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+                if (old != null) { manager.cancel(old); old.cancel(); }
+            }
+            int[] widgetIds = android.appwidget.AppWidgetManager.getInstance(app)
+                .getAppWidgetIds(new android.content.ComponentName(app, UrokiWidgetProvider.class));
+            if (widgetIds == null || widgetIds.length == 0) {
+                prefs.edit().putString("widget_update_ids", "[]").apply();
+                return;
+            }
+            JSONObject root = new JSONObject(prefs.getString("schedule", "{}"));
+            JSONObject schedule = root.optJSONObject("schedule");
+            if (schedule == null) schedule = root;
+            String[] days = {"Понедельник","Вторник","Среда","Четверг","Пятница","Суббота"};
+            Calendar today = Calendar.getInstance();
+            today.set(Calendar.HOUR_OF_DAY, 0); today.set(Calendar.MINUTE, 0);
+            today.set(Calendar.SECOND, 0); today.set(Calendar.MILLISECOND, 0);
+            long now = System.currentTimeMillis();
+            Set<Long> boundaries = new HashSet<>();
+            for (int offset = 0; offset <= 8; offset++) {
+                Calendar date = (Calendar) today.clone();
+                date.add(Calendar.DAY_OF_YEAR, offset);
+                int dayIndex = (date.get(Calendar.DAY_OF_WEEK) + 5) % 7;
+                if (dayIndex < 0 || dayIndex >= 6) continue;
+                JSONArray lessons = schedule.optJSONArray(days[dayIndex]);
+                if (lessons == null) continue;
+                for (int i = 0; i < lessons.length() && i < 30; i++) {
+                    JSONObject lesson = lessons.optJSONObject(i);
+                    if (lesson == null) continue;
+                    int[] start = parseTime(lesson.optString("start", ""));
+                    int[] end = parseTime(lesson.optString("end", ""));
+                    if (start == null) continue;
+                    Calendar startAt = (Calendar) date.clone();
+                    startAt.set(Calendar.HOUR_OF_DAY, start[0]); startAt.set(Calendar.MINUTE, start[1]);
+                    startAt.set(Calendar.SECOND, 0); startAt.set(Calendar.MILLISECOND, 0);
+                    if (startAt.getTimeInMillis() > now + 1500L) boundaries.add(startAt.getTimeInMillis());
+                    if (end != null && (end[0] * 60 + end[1]) > (start[0] * 60 + start[1])) {
+                        Calendar endAt = (Calendar) date.clone();
+                        endAt.set(Calendar.HOUR_OF_DAY, end[0]); endAt.set(Calendar.MINUTE, end[1]);
+                        endAt.set(Calendar.SECOND, 0); endAt.set(Calendar.MILLISECOND, 0);
+                        if (endAt.getTimeInMillis() > now + 1500L) boundaries.add(endAt.getTimeInMillis());
+                    }
+                }
+            }
+            JSONArray newIds = new JSONArray();
+            for (Long triggerAt : boundaries) {
+                int requestCode = ("widget:" + triggerAt).hashCode() & 0x7fffffff;
+                if (requestCode == 0) requestCode = 1;
+                Intent intent = new Intent(app, UrokiWidgetProvider.class);
+                intent.setAction("com.bajkindima.uroki.WIDGET_REFRESH");
+                PendingIntent pending = PendingIntent.getBroadcast(app, requestCode, intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                if (Build.VERSION.SDK_INT >= 31 && manager.canScheduleExactAlarms()) {
+                    manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending);
+                } else if (Build.VERSION.SDK_INT >= 23) {
+                    manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending);
+                } else {
+                    manager.set(AlarmManager.RTC_WAKEUP, triggerAt, pending);
+                }
+                newIds.put(requestCode);
+            }
+            prefs.edit().putString("widget_update_ids", newIds.toString()).apply();
+        } catch (Exception ignored) {
+            // A malformed schedule must not crash the app or the widget receiver.
+        }
     }
 
     private static boolean isQuiet(Context context, long at) {
